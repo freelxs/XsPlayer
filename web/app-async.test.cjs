@@ -70,7 +70,7 @@ function makeApp(callImpl = async () => ({})) {
   const src = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const startup = src.lastIndexOf('\n(async () => {');
   assert.ok(startup > 0, 'find application startup block');
-  const code = `${fs.readFileSync(path.join(__dirname, 'request-token.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'youtube-help.js'), 'utf8')}\n${src.slice(0, startup)}\nglobalThis.app = { st, selectSite, openCategory, loadSource, search, openDetail, play, filtersForCategory, cards, posterURL };`;
+  const code = `${fs.readFileSync(path.join(__dirname, 'request-token.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'youtube-help.js'), 'utf8')}\n${src.slice(0, startup)}\nglobalThis.app = { st, selectSite, openCategory, loadSource, search, openDetail, play, filtersForCategory, cards, posterURL, noSubState };`;
   const context = { document, window, navigator: { userAgent: 'mock' }, BrowseRequestToken: createRequestToken, youtubeLoginHelp,
     AbortController, setTimeout, clearTimeout, URL, console, Promise };
   vm.runInNewContext(code, context, { filename: 'app.js' });
@@ -79,6 +79,53 @@ function makeApp(callImpl = async () => ({})) {
 
 const site = (name, api = name) => ({ name, key: name, api });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test('cold start shows the saved home snapshot before refresh finishes', async () => {
+  const refresh = deferred();
+  const calls = [];
+  const harness = makeApp(async (method, ...args) => {
+    calls.push([method, ...args]);
+    if (method === 'HomeSnapshot') {
+      return { home: { class: [{ type_id: '1', type_name: '示例分类' }], list: [{ vod_id: 'demo-1', vod_name: '示例条目', vod_pic: '' }] } };
+    }
+    if (method === 'Home') return refresh.promise;
+    return {};
+  });
+  const demo = site('示例站点', '/spider/demo/3');
+  harness.app.st.sites = [demo];
+  const pending = harness.app.selectSite(demo);
+  await settle();
+  await settle();
+  assert.match(harness.el('#view').textContent, /示例条目/);
+  refresh.resolve({ class: [{ type_id: '1', type_name: '示例分类' }], list: [{ vod_id: 'demo-2', vod_name: '刷新后的示例', vod_pic: '' }] });
+  await pending;
+  assert.match(harness.el('#view').textContent, /刷新后的示例/);
+  assert.ok(calls.some(([method]) => method === 'HomeSnapshot'));
+});
+
+test('failed home refresh keeps the snapshot and surfaces the error', async () => {
+  const harness = makeApp(async (method) => {
+    if (method === 'HomeSnapshot') {
+      return { home: { class: [], list: [{ vod_id: 'demo-1', vod_name: '示例条目', vod_pic: '' }] } };
+    }
+    if (method === 'Home') throw new Error('源暂时不可用');
+    return {};
+  });
+  const demo = site('示例站点', '/spider/demo/3');
+  harness.app.st.sites = [demo];
+  await harness.app.selectSite(demo);
+  assert.match(harness.el('#view').textContent, /示例条目/);
+  assert.match(harness.el('#view').textContent + harness.el('#toast').textContent, /源暂时不可用/);
+  assert.doesNotMatch(harness.el('#view').textContent, /出错了/);
+});
+
+test('empty source state suggests the next step instead of only an add button', async () => {
+  const harness = makeApp(async () => ({}));
+  const box = harness.app.noSubState();
+  assert.match(box.textContent, /添加/);
+  assert.match(box.textContent, /JS 插件|M3U|TVBox|Kazumi/);
+  assert.match(box.textContent, /设置|订阅/);
+});
 
 test('empty plugin live site offers a configuration action and a refresh', async () => {
   const calls = [];

@@ -366,8 +366,8 @@ function showUnsupported(s) {
   renderSites();
   setView(stateBox({ title: s.name || s.key || '不支持的站点', text: s.reason || '这个站点不能在桌面或网页模式运行。' }));
 }
-const noSubState = () => stateBox({ ico: 'plug', title: '添加你的第一个订阅', text: '支持 JS 插件、M3U/TXT 直播、TVBox 配置和 Kazumi 规则仓库，可添加多个并随时切换。',
-  actions: [el('button', { class: 'primary', onclick: () => openSettings('subs') }, icon('plus'), '添加订阅')] });
+const noSubState = () => stateBox({ ico: 'plug', title: '添加你的第一个订阅', text: '下一步：打开设置 → 订阅，粘贴你自己的地址。支持 JS 插件、M3U/TXT 直播、TVBox 点播/直播配置和 Kazumi 规则仓库。目录形式的插件请把类型选成「JS 插件」。本应用不内置任何源。',
+  actions: [el('button', { class: 'primary', onclick: () => openSettings('subs') }, icon('plus'), '添加订阅'), el('button', { class: 'btn', onclick: () => openSettings('subs') }, '查看支持的订阅类型')] });
 
 const hue = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) % 360; return h; };
 function renderSites() {
@@ -400,24 +400,24 @@ async function selectSite(s) {
       }
     }).catch((e) => toast(errMsg(e), { err: true }));
   }
-  try {
-    const signal = browseRequests.signal();
-    const home = await callWith(signal, 'Home', s.api);
-    if (!browseRequests.current(request) || seq !== st.loadSeq || st.site !== s) return;
+  const stillHere = () => browseRequests.current(request) && seq === st.loadSeq && st.site === s;
+  const renderHome = async (home, signal) => {
+    if (!stillHere()) return;
     st.home = home;
     const cls = home.class || [];
+    $('#classes').replaceChildren();
     for (const c of cls) $('#classes').append(el('button', { class: 'chip', onclick: () => openCategory(c.type_id, 1, {}) }, c.type_name));
     if (st.home.list && st.home.list.length) show(() => setView(youtubeLoginHint(s), cards(st.home.list, s)));
     else if (cls.length) {
       // Some first classes are empty: use the first non-empty one.
       for (const c of cls.slice(0, 4)) {
-        if (!browseRequests.current(request) || seq !== st.loadSeq || st.site !== s) return;
+        if (!stillHere()) return;
         try {
           const r = await callWith(signal, 'Category', s.api, String(c.type_id), 1, defaultFilters(c.type_id));
-          if (!browseRequests.current(request) || seq !== st.loadSeq || st.site !== s) return;
+          if (!stillHere()) return;
           if ((r.list || []).length) { openCategory(c.type_id, 1); return; }
         } catch (e) {
-          if (!browseRequests.current(request) || seq !== st.loadSeq || st.site !== s) return;
+          if (!stillHere()) return;
         }
       }
       openCategory(cls[0].type_id, 1);
@@ -438,7 +438,32 @@ async function selectSite(s) {
         ],
       }));
     } else setView(youtubeLoginHint(s), stateBox({ ico: 'search', title: '这个站点没有分类', text: '可以在上方直接搜索。' }));
-  } catch (e) { if (browseRequests.current(request) && seq === st.loadSeq && st.site === s) setView(errorState(e, () => selectSite(s))); }
+  };
+  let shownSnapshot = false;
+  let homeSettled = false;
+  const signal = browseRequests.signal();
+  const homePromise = callWith(signal, 'Home', s.api);
+  try {
+    const snap = await call('HomeSnapshot', s.api);
+    if (stillHere() && !homeSettled && snap && snap.home) {
+      shownSnapshot = true;
+      await renderHome(snap.home, signal);
+    }
+  } catch (e) { /* a missing snapshot just falls through to the live home request */ }
+  try {
+    const home = await homePromise;
+    homeSettled = true;
+    if (!stillHere()) return;
+    await renderHome(home, signal);
+  } catch (e) {
+    homeSettled = true;
+    if (!stillHere()) return;
+    if (shownSnapshot) {
+      toast(`首页刷新失败：${errMsg(e)}。仍显示上次保存的内容。`, { err: true, ms: 8000 });
+      return;
+    }
+    setView(errorState(e, () => selectSite(s)));
+  }
 }
 
 function filterText(v, max) {

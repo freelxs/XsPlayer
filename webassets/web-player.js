@@ -5,12 +5,15 @@
   const root = document.createElement('div');
   root.className = 'web-player';
   root.hidden = true;
-  root.innerHTML = '<div class="web-player-bar"><strong class="web-player-title"></strong><span class="web-player-err"></span><select class="web-player-line" hidden></select><button type="button" data-act="prev">上一集</button><button type="button" data-act="next">下一集</button><button type="button" data-act="fs">全屏</button><button type="button" data-act="close">关闭</button></div><video controls playsinline></video><button type="button" class="web-player-go" hidden>点击播放</button>';
+  root.innerHTML = '<div class="web-player-bar"><strong class="web-player-title"></strong><span class="web-player-err"></span><select class="web-player-line" hidden></select><button type="button" data-act="prev">上一集</button><button type="button" data-act="next">下一集</button><button type="button" data-act="fs">全屏</button><button type="button" data-act="close">关闭</button></div><video controls playsinline></video><button type="button" class="web-player-go" hidden>点击播放</button><div class="web-player-recover" hidden><button type="button" data-act="retry">重试</button><button type="button" data-act="switch-line" hidden>换线路</button></div>';
   document.body.append(root);
   const video = root.querySelector('video');
   const titleEl = root.querySelector('.web-player-title');
   const errEl = root.querySelector('.web-player-err');
   const goBtn = root.querySelector('.web-player-go');
+  const recoverEl = root.querySelector('.web-player-recover');
+  const retryBtn = root.querySelector('[data-act="retry"]');
+  const switchLineBtn = root.querySelector('[data-act="switch-line"]');
   const lineSel = root.querySelector('.web-player-line');
   const prevBtn = root.querySelector('[data-act="prev"]');
   const nextBtn = root.querySelector('[data-act="next"]');
@@ -36,6 +39,9 @@
   let playbackFailed = false;
   let hasPlayed = false;
   let outroTriggered = false;
+  let reresolved = false;
+  let lastStatus = 0;
+  let lastError = '';
 
   function pageToast(message, isError) {
     const toast = document.querySelector('#toast');
@@ -77,6 +83,21 @@
     errEl.textContent = message || '播放失败';
   }
 
+  function looksExpired(status, message) {
+    if (status === 401 || status === 403 || status === 410) return true;
+    return /expired|过期|http 401|http 403|http 410|status 401|status 403|status 410/i.test(message || '');
+  }
+
+  function hideRecovery() {
+    if (recoverEl) recoverEl.hidden = true;
+  }
+
+  function showRecovery() {
+    if (!recoverEl) return;
+    recoverEl.hidden = false;
+    if (switchLineBtn) switchLineBtn.hidden = lineChoices().length <= 1;
+  }
+
   function failPlayback(message) {
     playbackFailed = true;
     clearTimeout(stallTimer);
@@ -86,6 +107,7 @@
     progressReady = false;
     destroyHls();
     showError(message || '播放失败，已停止连播');
+    showRecovery();
   }
 
   function syncButtons() {
@@ -116,6 +138,8 @@
       hls = new window.Hls({ enableWorker: false, lowLatencyMode: false });
       hls.on(window.Hls.Events.ERROR, (_, data) => {
         if (!data || !data.fatal || mine !== token) return;
+        lastStatus = (data.response && data.response.code) || lastStatus;
+        lastError = data.details || lastError;
         advanceLine();
       });
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => { if (mine === token) tryPlay(); });
@@ -202,12 +226,28 @@
       advanceLine();
     }, 15000);
   }
+  async function tryReresolve() {
+    if (reresolved || !current || !current.playlistId || !looksExpired(lastStatus, lastError)) return false;
+    reresolved = true;
+    try {
+      const next = await rpc('WebRefresh', [current.playlistId, current.index || 0]);
+      playbackFailed = false;
+      show(next);
+      return true;
+    } catch (err) {
+      lastError = err.message || lastError;
+      return false;
+    }
+  }
+
   function advanceLine() {
     if (playbackFailed) return;
     const lines = lineChoices();
     const next = (current && current.lineIndex || 0) + 1;
     if (!current || next >= lines.length) {
-      failPlayback(lines.length > 1 ? '全部线路都无法播放，已停止连播' : '播放失败，已停止连播');
+      tryReresolve().then((ok) => {
+        if (!ok) failPlayback(lines.length > 1 ? '全部线路都无法播放，已停止连播' : '播放失败，已停止连播');
+      });
       return;
     }
     current.lineIndex = next;
@@ -221,9 +261,14 @@
   function show(playback) {
     if (!playbackFailed) reportProgress(true);
     progressReady = false;
+    const sameEpisode = !!(current && playback && current.playlistId && current.playlistId === playback.playlistId && current.index === playback.index);
     playbackFailed = false;
     hasPlayed = false;
     outroTriggered = false;
+    if (!sameEpisode) reresolved = false;
+    lastStatus = 0;
+    lastError = '';
+    hideRecovery();
     current = playback;
     if (current) current.lineIndex = 0;
     lastProgressAt = 0; pendingSeek = playback.position || 0;
@@ -284,6 +329,26 @@
     }
   };
   goBtn.onclick = () => tryPlay();
+  if (retryBtn) {
+    retryBtn.onclick = () => {
+      if (!current) return;
+      playbackFailed = false;
+      hideRecovery();
+      attach(current).then(() => armStall()).catch((err) => failPlayback((err.message || '播放失败') + '，已停止连播'));
+    };
+  }
+  if (switchLineBtn) {
+    switchLineBtn.onclick = () => {
+      const lines = lineChoices();
+      if (!current || lines.length <= 1) return;
+      const next = ((current.lineIndex || 0) + 1) % lines.length;
+      current.lineIndex = next;
+      playbackFailed = false;
+      hideRecovery();
+      if (lineSel) lineSel.value = String(next);
+      attach({ url: lines[next].url, media: lines[next].media }).then(() => armStall()).catch((err) => failPlayback((err.message || '播放失败') + '，已停止连播'));
+    };
+  }
   video.addEventListener('loadedmetadata', () => {
     if (pendingSeek > 0 && Number.isFinite(video.duration) && pendingSeek < video.duration - 3) {
       video.currentTime = pendingSeek;
@@ -329,7 +394,10 @@
     if (!video.getAttribute('src') && !hls) return;
     const lines = lineChoices();
     if (lines.length > 1 && ((current && current.lineIndex) || 0) + 1 < lines.length) { advanceLine(); return; }
-    failPlayback('浏览器无法解码这个流，已停止连播，请换一条线路');
+    lastError = '浏览器无法解码这个流';
+    tryReresolve().then((ok) => {
+      if (!ok) failPlayback('浏览器无法解码这个流，已停止连播，请换一条线路');
+    });
   });
 
   window.jstvWebPlay = show;
