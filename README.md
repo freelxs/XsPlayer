@@ -13,16 +13,16 @@
 ## 功能
 
 - **直播订阅**：支持 M3U/TXT 分组、台标、UA/Referer、`#EXTHTTP`、`proxy://do=live`、嵌套分组、TVBox lives 与图片包装配置。同名频道合并成多条线路，内置播放器和网页播放器在出错或 15 秒没有画面时自动换下一条。直播只支持 HTTP(S) 媒体，EPG 和其他传输协议尚未实现
-- **TVBox 点播**：JSON 配置可含 BOM、注释、Base64、图片外壳和 `$#key#$` AES。type 0 XML、type 1/4 JSON 采集接口直接请求；type 3 的 `.js` 站点先用内置 QuickJS 运行（不打包 drpy2，脚本从配置地址加载），跑不了再回退到 Node。`csp_`、JAR 和 Python 站点只展示原因、不执行。`urls` 多仓配置先选择一条线路，最多跟随 4 层。`hosts` 改写连接地址，`rules` 去掉匹配的 HLS 广告分片。HTTP-FLV 在安装了 ffmpeg 时转成 fMP4。Docker 镜像带 ffmpeg
+- **TVBox 点播**：JSON 配置可含 BOM、注释、Base64、图片外壳和 `$#key#$` AES。type 0 XML、type 1/4 JSON 采集接口直接请求；type 3 的 `.js` 站点用内置 QuickJS 运行（不打包 drpy2，脚本从配置地址加载），默认不会在 QuickJS 失败后静默改用 Node。Python 站点由本机 Python 3 的 PythonHost 运行。`csp_XBPQ`、`csp_XYQHiker`（含 `csp_XYQHikerAL`、`csp_XYQBiu`）、`csp_AppYs` / `csp_AppYsV2` 和 `csp_Bili` 按公开规则或原生接口打开；其余依赖 Android 接口的 `csp_`、JAR 和 DEX 站点只展示原因、不执行。`urls` 多仓配置先选择一条线路，最多跟随 4 层。`hosts` 改写连接地址，`rules` 去掉匹配的 HLS 广告分片。HTTP-FLV 在安装了 ffmpeg 时转成 fMP4。Docker 镜像带 ffmpeg
 - **Kazumi 规则**：无需 Node，直接导入 Kazumi `index.json` 规则清单或单条规则 JSON，内置 HTML XPath 与 JSONPath 搜索与剧集线路提取；提供「推荐目录」（Bangumi 每日放送与热门番剧）并自动补齐封面、评分、演职员与剧情简介，支持在设置中填写本机私有的 Bangumi Access Token
 - **多订阅**：在设置里添加、重命名、删除多个插件或直播地址（`.../index.js.md5` 或 `.../index.js`），左上角随时切换；切换时停止旧插件进程、启动新的。每个订阅的插件文件和数据分开存放
 - 自动下载 `index.js`、`index.config.js`，校验发布者提供的 md5（默认不一致时只提示）；本机保存包含脚本和可执行配置的 SHA-256 TOFU 清单，首次使用、脚本或配置变化均需用户确认后才运行；完整版本成功启动后才提交
-- 站点列表、分类浏览与翻页、单站/全站搜索（逐站返回成功/失败状态，近期失败站点后置）；Home/Category 有按订阅代际隔离的短期缓存
+- 站点列表、分类浏览与翻页、单站/全站搜索（逐站返回成功/失败状态，近期失败站点后置）；Home/Category 有按订阅代际隔离的短期内存缓存。每个订阅、每个站点的首页还会原子写入应用数据目录；冷启动先显示上次保存的首页，再在后台刷新。刷新失败时继续显示快照并提示错误，不会把页面清空。快照不保存 Cookie、Token 或请求头；更换或删除订阅后不会显示另一个源的首页
 - 节目和直播频道收藏；内置/网页播放器保存播放位置并续播（常规进度十秒合并一次，暂停/关闭时刷新）；外部播放器仅记录集数
 - 应用启动时验证完整性和已批准清单后默认使用最后成功缓存版本；“重新加载”和“强制下载刷新”均绕过缓存直接拉取最新订阅。新版启动失败时，可显式确认并回退原缓存版本
 - 分类筛选 UI：支持 `home.filters` 中按分类 ID 提供的字符串选项格式；无效或缺失 metadata 时安全隐藏筛选控件
 - 详情页、多线路剧集列表、多清晰度选择
-- 播放：默认内置播放器（内嵌双栏布局：左侧 16:9 播放画面 + 右侧选集列表，深度贴合系统窗口与分屏）、外部播放器（mpv、PotPlayer、IINA、SenPlayer、自定义播放器、系统默认）；需要请求头的流经本地代理转发
+- 播放：默认内置播放器（内嵌双栏布局：左侧 16:9 播放画面 + 右侧选集列表，深度贴合系统窗口与分屏）、外部播放器（mpv、PotPlayer、IINA、SenPlayer、自定义播放器、系统默认）；需要请求头的流经本地代理转发。内置播放器在备用地址和线路都失败后会给出重试、换线路，以及用本机已安装的外部播放器打开当前项，不必先改设置。直链若返回 HTTP 401/403/410 或带过期信号，同一集会重新解析一次，并防止循环重试
 - **连播**：点某一集后，同一线路的后续剧集自动接着播放。若这一集返回多个清晰度，选定一个后按该清晰度连播，后面每一集仍在播到时才向插件解析（mpv / IINA / PotPlayer / 自定义播放器通过本地 M3U 播放列表；内置播放器在窗口里用上一集 / 下一集切换，播完自动下一集，也可以回到更早的集）。SenPlayer 和系统播放器的启动方式只接受一个地址，连播会退回当前这一集。设置 → 播放里可关闭。当前一集播放时会在后台提前解析并预热下一集，mpv / IINA 还会在快结束时提前打开下一项，换集不卡顿。启动 IINA 时传入仅用于该次启动的 `disableOSDFileStartMsg` 偏好覆盖，不写入 IINA 全局偏好。记住每部剧上次看到的集数，详情页可“继续播放”
 - 浅色 / 深色模式跟随系统；海报网格、骨架屏加载、空状态和错误状态（带重试）
 - 插件或点播站点返回网页（`parse:1`、`jx` 或 `text/html`）时，先从页面里的 video/source、MacCMS `player_` 对象、iframe 和媒体地址提取直链，再用配置里的 `parses`（type 0 网页、type 1 JSON，按 flag 匹配）。桌面模式最后用隐藏的 WebView 嗅探媒体请求，在播放器里播放，12 秒没有结果会给出明确错误。网页模式不做嗅探。解析成功的地址进入连播队列
@@ -96,14 +96,37 @@ go tool mygo dev                                # 开发模式
 
 `--with-node` 使用脚本中固定的 Node.js 24.21.0（Node 24 LTS），仅从 `nodejs.org/dist/v24.21.0` 获取官方 macOS arm64/x64 或 Windows x64 归档，并按该目录官方 `SHASUMS256.txt` 校验 SHA-256；下载归档与校验清单缓存于 `$JSTV_CACHE_ROOT/node-v24.21.0`（本地默认工具缓存目录，CI 默认 runner 临时目录）。macOS 包同时携带 arm64 和 x64 可执行文件，按 `runtime.GOARCH` 选择，并用 `lipo` 验证架构；MyGo 将可执行资源纳入 app 的 ad-hoc 签名。此签名可在构建机验证，但不是 Developer ID 签名或公证，也不保证 Gatekeeper 在其他 Mac 放行。Node 更新需维护者更新固定版本并重新构建、验证两架构及动态依赖。只包含 Node 可执行文件和随官方发行归档提供的 `LICENSE`，不带 npm、npx 或头文件。内置 Node 只提供运行时，不包含第三方插件依赖；Windows 仍需 WebView2 Runtime。
 
+## 界面
+
+下面的截图来自本仓库网页模式的本地构建，目录和海报全部使用中性占位数据（示例站点、示例条目和纯色占位图），不含真实影视海报、片名、订阅名或源地址。
+
+![未添加订阅时的空状态](docs/screenshots/empty-state.png)
+
+![使用占位数据的首页](docs/screenshots/home-placeholder.png)
+
+![设置中的订阅页](docs/screenshots/settings-subs.png)
+
 ## 使用
+
+### 第一次使用
+
+1. 打开 App。还没有订阅时，首页会提示下一步：到 **设置 → 订阅** 添加你自己的地址。本应用不内置任何插件或源。
+2. 选择订阅类型：
+   - **JS 插件**：CatPaw / CatVod 风格的 `index.js` 或 `index.js.md5`。目录形式的地址请把类型选成“JS 插件”。
+   - **M3U / TXT / TVBox 直播**：直播列表或 TVBox lives。
+   - **TVBox 点播**：JSON 配置。其中 JavaScript 站点走 QuickJS，Python 站点走本机 Python 3，`csp_XBPQ` / `csp_XYQHiker` / `csp_AppYs` / `csp_Bili` 可直接打开；其余 Android JAR / DEX / 未适配的 `csp_` 站点只会显示原因。
+   - **Kazumi 规则**：规则仓库 `index.json` 或单条规则 JSON。
+3. 自动识别会把 JS/MD5 后缀当成插件，其余按内容判断。拿不准时请手动选择类型。
+4. 常见问题：首次加载或脚本变化需要确认 SHA-256；目录插件被识别成直播时改选手动类型；内置播放失败时可在恢复面板重试、换线路，或临时用已安装的外部播放器打开，不必先改默认播放器。
+
+### 日常操作
 
 1. 打开 App → 设置 → 订阅，选择 JS 插件或 M3U/TXT/TVBox 直播，添加你自己的地址。自动模式将 JS/MD5 后缀识别为插件，其余按内容识别直播；目录形式的插件地址请选择“JS 插件”。
 2. 点左上角的订阅名切换订阅；左侧选站点，上方选分类；回车搜索。
-3. 点剧集播放。设置 → 播放里选「内置播放器（窗口内 HLS / MP4）」时，画面留在应用窗口里，可以用上一集、下一集和关闭。放不了时换 mpv / IINA / SenPlayer，或指定自定义播放器。选了外部播放器之后，仍然由那个程序打开，不会改回窗口内播放。
+3. 点剧集播放。设置 → 播放里选「内置播放器（窗口内 HLS / MP4）」时，画面留在应用窗口里，可以用上一集、下一集和关闭。放不了时，恢复面板可以重试、换线路，或直接用本机已安装的 mpv / IINA / SenPlayer / PotPlayer 打开当前项。选了外部播放器之后，仍然由那个程序打开，不会改回窗口内播放。
 4. 设置 → 日志 可查看插件进程输出；播放 → 持久化脱敏日志默认关闭，开启后写入应用数据目录 `logs/`。日志页只显示行时间戳在最近 7 天内的日志，启动和读取时清理过期行；4 MiB 容量上限可能导致更早淘汰。清除日志不影响 pin、播放记录或插件配置。
 
-数据目录：macOS `~/Library/Application Support/XsPlayer/`（旧版本兼容 `JSTV Player/`），Windows `%APPDATA%\XsPlayer\`，Linux `~/.config/XsPlayer/`（以 MyGo 的用户数据目录为准）。里面有 `settings.json`，以及每个订阅各自的 `subs/<id>/`（插件文件和插件数据）。
+数据目录：macOS `~/Library/Application Support/XsPlayer/`（旧版本兼容 `JSTV Player/`），Windows `%APPDATA%\XsPlayer\`，Linux `~/.config/XsPlayer/`（以 MyGo 的用户数据目录为准）。里面有 `settings.json`，以及每个订阅各自的 `subs/<id>/`（插件文件、插件数据和首页快照 `catalog/`）。
 
 每个订阅在 `subs/<id>/source/pin.json` 保存首次确认的源 URL 与 SHA-256。改源地址会重新要求确认；拒绝或未完成确认时新脚本不会运行。这个 TOFU 机制只能提示已确认之后的内容变化，不验证发布者身份，也不能保护首次下载免受被攻陷的源站或中间人影响。MD5 仍按插件源协议使用，不当作发布者认证。
 

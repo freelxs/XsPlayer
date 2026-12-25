@@ -106,7 +106,14 @@ func (p *Player) AddSubscription(name, url string) (Settings, error) {
 
 // UpdateSubscription renames a subscription or changes its address.
 func (p *Player) UpdateSubscription(id, name, url string) (Settings, error) {
-	return p.editSubs(func(s *Settings) error { return s.update(id, name, url) })
+	prev := p.GetSettings()
+	out, err := p.editSubs(func(s *Settings) error { return s.update(id, name, url) })
+	if err == nil {
+		if i := prev.find(id); i >= 0 && strings.TrimSpace(url) != "" && prev.Subscriptions[i].URL != strings.TrimSpace(url) {
+			p.dropHomeSnapshots(id)
+		}
+	}
+	return out, err
 }
 
 // RemoveSubscription deletes a subscription and its downloaded files. When
@@ -170,11 +177,18 @@ func (p *Player) UpdateSubscriptionWithType(id, name, url, kind string) (Setting
 	if !validSubType(kind) {
 		return Settings{}, errors.New("订阅类型无效")
 	}
-	return p.editSubs(func(s *Settings) error {
+	prev := p.GetSettings()
+	out, err := p.editSubs(func(s *Settings) error {
 		if err := s.update(id, name, url); err != nil {
 			return err
 		}
 		s.Subscriptions[s.find(id)].Type = kind
 		return nil
 	})
+	if err == nil {
+		if i := prev.find(id); i >= 0 && strings.TrimSpace(url) != "" && prev.Subscriptions[i].URL != strings.TrimSpace(url) {
+			p.dropHomeSnapshots(id)
+		}
+	}
+	return out, err
 }

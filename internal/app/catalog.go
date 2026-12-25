@@ -64,13 +64,19 @@ func (p *Player) Home(ctx context.Context, api string) (catvod.M, error) {
 		if err != nil {
 			return nil, err
 		}
-		return liveHome(c), nil
+		home := liveHome(c)
+		p.persistHomeSnapshot(api, home)
+		return home, nil
 	}
 	c, err := p.clientWithContext(ctx, api)
 	if err != nil {
 		return nil, err
 	}
-	return p.cachedCatalog(api, "home", nil, func() (catvod.M, error) { return c.Home(api) })
+	home, err := p.cachedCatalog(api, "home", nil, func() (catvod.M, error) { return c.Home(api) })
+	if err == nil {
+		p.persistHomeSnapshot(api, home)
+	}
+	return home, err
 }
 
 // Category lists one page of a category.

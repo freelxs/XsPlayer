@@ -36,6 +36,9 @@ function createWebPlayerHarness() {
   const titleEl = { textContent: '' };
   const errEl = { textContent: '' };
   const goBtn = { hidden: true, onclick: null };
+  const retryBtn = { hidden: false, onclick: null };
+  const switchLineBtn = { hidden: true, onclick: null };
+  const recoverEl = { hidden: true, querySelector() { return null; } };
   const prevBtn = { disabled: false, onclick: null };
   const nextBtn = { disabled: false, onclick: null };
   const closeBtn = { onclick: null };
@@ -55,6 +58,9 @@ function createWebPlayerHarness() {
       if (sel === '.web-player-title') return titleEl;
       if (sel === '.web-player-err') return errEl;
       if (sel === '.web-player-go') return goBtn;
+      if (sel === '.web-player-recover') return recoverEl;
+      if (sel === '[data-act="retry"]') return retryBtn;
+      if (sel === '[data-act="switch-line"]') return switchLineBtn;
       if (sel === '.web-player-line') return lineSel;
       if (sel === '[data-act="prev"]') return prevBtn;
       if (sel === '[data-act="next"]') return nextBtn;
@@ -78,7 +84,11 @@ function createWebPlayerHarness() {
         if (tag === 'div') return rootEl;
         return { tagName: tag, type: '', className: '', textContent: '', onclick: null };
       },
-      querySelector() { return null; },
+      querySelector(sel) {
+        if (sel === '.web-player-recover') return recoverEl;
+        if (sel === '#toast') return { hidden: true, className: '', textContent: '' };
+        return null;
+      },
     },
     location: { href: '' },
     fetch: async (_url, opts) => {
@@ -112,7 +122,8 @@ function createWebPlayerHarness() {
     Error,
   };
   vm.runInNewContext(scriptSource, ctx);
-  return { windowObj, video, errEl, closeBtn, lineSel, rpcCalls };
+  windowObj.document = ctx.document;
+  return { windowObj, video, errEl, closeBtn, lineSel, rpcCalls, recoverEl };
 }
 
 test('web player stops auto-advance and preserves progress when playback errors', async () => {
@@ -237,6 +248,27 @@ test('web player skips outro and advances to next episode', async () => {
   const adv = rpcCalls.filter((c) => c.method === 'WebAdvance');
   assert.equal(adv.length, 1);
   assert.deepEqual(adv[0].args, ['pl1', 1]);
+  closeBtn.onclick();
+});
+
+test('web player offers retry after playback fails', async () => {
+  const { windowObj, video, errEl, closeBtn } = createWebPlayerHarness();
+  windowObj.jstvWebPlay({
+    title: '示例 - 第1集',
+    url: '/media/ep1.mp4',
+    media: 'mp4',
+    playlistId: 'pl1',
+    index: 0,
+    count: 3,
+  });
+  await new Promise((r) => setImmediate(r));
+  video.error = { code: 2 };
+  video.emit('error');
+  await new Promise((r) => setImmediate(r));
+  assert.match(errEl.textContent, /已停止连播|播放失败/);
+  const recover = windowObj.document.querySelector('.web-player-recover');
+  assert.ok(recover, 'recovery actions should appear after playback fails');
+  assert.equal(recover.hidden, false);
   closeBtn.onclick();
 });
 

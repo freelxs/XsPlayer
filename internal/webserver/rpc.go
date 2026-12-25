@@ -140,14 +140,14 @@ func playerMethods() map[string]reflect.Method {
 		"Logs": true, "ClearLogs": true, "GetSettings": true, "SaveSettings": true,
 		"AddSubscription": true, "UpdateSubscription": true, "RemoveSubscription": true,
 		"SwitchSubscription": true, "LoadSource": true, "ApproveSource": true, "StopSource": true,
-		"ProbeNodePermissions": true, "Home": true, "Category": true, "Search": true,
+		"ProbeNodePermissions": true, "Home": true, "HomeSnapshot": true, "Category": true, "Search": true,
 		"Detail": true, "GetHistory": true, "Open": true, "PlayEpisodes": true,
 		"GetFavorites": true, "ToggleFavorite": true, "ReportProgress": true,
 		"ListHistory": true, "RemoveHistory": true, "ClearHistory": true,
 		"SetWatched": true, "ExportLibrary": true, "ImportLibrary": true,
 		"ForceRefreshSource": true, "StartCachedSource": true, "OpenConfigPage": true, "AddSubscriptionWithType": true, "UpdateSubscriptionWithType": true,
 		"SelectRepoLine":   true,
-		"PickCustomPlayer": true, "WebPlay": true, "WebAdvance": true,
+		"PickCustomPlayer": true, "WebPlay": true, "WebAdvance": true, "WebRefresh": true,
 		"CheckUpdate": true, "InstallUpdate": true,
 	}
 	out := map[string]reflect.Method{}

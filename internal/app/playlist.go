@@ -40,6 +40,7 @@ type playlist struct {
 
 	mu            sync.Mutex
 	pending       map[int]*resolved // resolved or being resolved, by index
+	reresolved    map[int]bool      // expired-link re-resolve already used
 	hasFail       bool
 	originFailIdx int
 	lastFailIdx   int
@@ -229,6 +230,11 @@ func (p *Player) serveEpisodes(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	case r.URL.Path == "/player/state":
 		p.servePlayerState(w, r)
+	case strings.HasPrefix(r.URL.Path, "/player/"):
+		if p.servePlayerRecovery(w, r) {
+			return
+		}
+		http.NotFound(w, r)
 	case strings.HasPrefix(r.URL.Path, "/ep/"):
 		id, n, ok := parseEpPath(r.URL.Path)
 		pl := p.eps.get(id)
@@ -243,6 +249,14 @@ func (p *Player) serveEpisodes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		direct := r.URL.Query().Get("direct") == "1"
+		refresh := r.URL.Query().Get("refresh") == "1"
+		if refresh {
+			if !p.allowEpisodeReresolve(pl, n) {
+				http.Error(w, "这一集已经重新解析过", http.StatusConflict)
+				return
+			}
+			p.dropEpisodeCache(pl, n)
+		}
 		if !direct {
 			if blocked, failedIdx := pl.isFailCascade(n, time.Now()); blocked {
 				msg := fmt.Sprintf("第%d项播放失败，已停止连播", failedIdx+1)
@@ -576,6 +590,10 @@ func (p *Player) PlayEpisodes(ctx context.Context, api, vodID, show, flag string
 		// ?direct=1, because a video element follows the 302 unreliably and
 		// hls.js needs the final proxy URL. External players still get the M3U.
 		items := builtinEpisodeItems(show, eps, start, func(i int) string { return p.eps.epURL(id, i) }, u)
+		for i := range items {
+			items[i].PlaylistID = id
+			items[i].Index = i
+		}
 		items[start].Media = kind
 		items[start].ProgressID, items[start].Position = progressID, position
 		items[start].Fallbacks = p.proxiedFallbacks(first.Fallbacks)
@@ -601,6 +619,8 @@ type builtinItem struct {
 	ProgressID string   `json:"p,omitempty"`
 	Position   float64  `json:"s,omitempty"`
 	Fallbacks  []string `json:"f,omitempty"`
+	PlaylistID string   `json:"pid,omitempty"`
+	Index      int      `json:"n,omitempty"`
 }
 
 // builtinEpisodeItems lists the whole line. The clicked episode uses the
@@ -667,6 +687,10 @@ button:hover,#ls:hover{background:rgba(255,255,255,0.24)}
 #ls{outline:none;font:inherit}#ls option{background:#222;color:#fff}
 button:disabled{opacity:.35;cursor:default}#e{color:#f88;max-width:38%;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #go{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);background:#38bdf8;color:#0f172a;font-weight:600;font-size:14px;padding:9px 18px;border-radius:6px;border:0;cursor:pointer;z-index:100}
+#recover{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%);min-width:280px;max-width:86%;background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:16px;z-index:110;display:flex;flex-direction:column;gap:10px}
+#recover[hidden]{display:none}
+#recover p{margin:0;color:#fecaca;font-size:13px;line-height:1.45}
+#recover .acts{display:flex;flex-wrap:wrap;gap:8px}
 </style></head>
 <body>
 <div id="playerWrap">
@@ -681,6 +705,14 @@ button:disabled{opacity:.35;cursor:default}#e{color:#f88;max-width:38%;font-size
     <button id="c" type="button">关闭</button>
   </div>
   <button id="go" type="button" hidden>点击播放</button>
+  <div id="recover" hidden>
+    <p id="recoverMsg"></p>
+    <div class="acts">
+      <button id="retry" type="button">重试</button>
+      <button id="switchLine" type="button" hidden>换线路</button>
+    </div>
+    <div id="extPlayers" class="acts"></div>
+  </div>
 </div>
 <script src="hls.min.js"></script>
 <script src="artplayer.js"></script>
@@ -814,6 +846,44 @@ function destroyHls(){
   v.removeAttribute('src');
   try{v.load();}catch(e){}
 }
+let lastStatus=0, lastErr='', reresolved=false;
+function looksExpired(status, msg){
+  if(status===401||status===403||status===410) return true;
+  return /expired|过期|http 401|http 403|http 410|status 401|status 403|status 410/i.test(msg||'');
+}
+function hideRecovery(){
+  const box=document.getElementById('recover');
+  if(box) box.hidden=true;
+}
+function showRecovery(msg){
+  const box=document.getElementById('recover');
+  const text=document.getElementById('recoverMsg');
+  const lineBtn=document.getElementById('switchLine');
+  const ext=document.getElementById('extPlayers');
+  if(!box) return;
+  box.hidden=false;
+  if(text) text.textContent=msg||('播放失败，已停止连播。'+HINT.replace(/^播放失败[，,]?/,''));
+  const item=(i>=0&&L[i])?L[i]:null;
+  const list=item?lineList(item):[];
+  if(lineBtn) lineBtn.hidden=list.length<=1;
+  if(ext){
+    ext.replaceChildren();
+    fetch('player/players').then(function(r){return r.json();}).then(function(players){
+      (players||[]).forEach(function(p){
+        const b=document.createElement('button');
+        b.type='button';
+        b.textContent='外部播放器：'+(p.name||p.id);
+        b.onclick=function(){
+          const current=(i>=0&&L[i])?L[i]:null;
+          const urls=current?lineList(current):[];
+          const media=urls[lineAt]|| (current&&current.u) || '';
+          fetch('player/open-external',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player:p.id,url:media,title:(current&&current.t)||document.title||''})}).catch(function(){});
+        };
+        ext.appendChild(b);
+      });
+    }).catch(function(){});
+  }
+}
 function failPlayback(msg){
   failed=true;
   clearTimeout(stallTimer);
@@ -824,6 +894,7 @@ function failPlayback(msg){
   destroyHls();
   if(art&&art.notice){art.notice.show=msg||('播放失败，已停止连播。'+HINT.replace(/^播放失败[，,]?/,''));}
   showErr(msg||('播放失败，已停止连播。'+HINT.replace(/^播放失败[，,]?/,'')));
+  showRecovery(msg||('播放失败，已停止连播。'+HINT.replace(/^播放失败[，,]?/,'')));
   syncNowPlaying();
 }
 function tryPlay(){
@@ -840,12 +911,18 @@ function isEpisode(u){
   try{return /^\/ep\/[^/]+\/\d+(\/|$)/.test(new URL(u).pathname);}catch(e){return false;}
 }
 function isHls(u){return /\.m3u8?(\?|#|$)/i.test(u);}
-async function mediaURL(u){
+async function mediaURL(u, refresh){
+  const item=(i>=0&&L[i])?L[i]:null;
+  if(refresh&&item&&item.pid) u='ep/'+encodeURIComponent(item.pid)+'/'+(item.n||0);
   if(!isEpisode(u)) return {url:u};
   const sep=u.indexOf('?')>=0?'&':'?';
-  const r=await fetch(u+sep+'direct=1',{headers:{Accept:'application/json'}});
+  const r=await fetch(u+sep+'direct=1'+(refresh?'&refresh=1':''),{headers:{Accept:'application/json'}});
+  lastStatus=r.status;
   const body=await r.json().catch(function(){return {};});
-  if(!r.ok||!body.url) throw new Error((body&&body.error)||'这一集解析失败');
+  if(!r.ok||!body.url){
+    lastErr=(body&&body.error)||('这一集解析失败 HTTP '+r.status);
+    throw new Error(lastErr);
+  }
   return body;
 }
 let lineAt=0;
@@ -879,10 +956,24 @@ function arm(mine){
  clearTimeout(stallTimer);
  stallTimer=setTimeout(function(){if(mine===token&&!failed&&!(v.paused&&!goBtn.hidden)&&v.currentTime<0.2) failLine(mine);},15000);
 }
-function failLine(mine){
+async function failLine(mine){
  if(mine!==token||failed) return;
  const item=L[i]; const list=item?lineList(item):[];
- if(!item||lineAt+1>=list.length){failPlayback();return;}
+ if(!item||lineAt+1>=list.length){
+   if(!reresolved&&looksExpired(lastStatus,lastErr|| (err&&err.textContent) || '')){
+     reresolved=true;
+     try{
+       const result=await mediaURL(item.u,true);
+       if(mine!==token)return;
+       if(result.fallbacks&&result.fallbacks.length) item.f=result.fallbacks;
+       item.u=result.url; lineAt=0; syncLines();
+       destroyHls(); attach(result.url, item.m||result.media, mine); arm(mine);
+       return;
+     }catch(e){ lastErr=(e&&e.message)||lastErr; }
+   }
+   failPlayback();
+   return;
+ }
  lineAt++; played=false; err.textContent='正在切换线路 '+(lineAt+1)+'/'+list.length;
  syncLines();
  destroyHls(); attach(list[lineAt], item.m, mine); arm(mine);
@@ -898,7 +989,7 @@ function attachHlsToVideo(video,url,instance){
   if(window.Hls&&window.Hls.isSupported()){
     if(instance&&instance.hls){try{instance.hls.destroy();}catch(e){}instance.hls=null;}
     hls=new window.Hls({enableWorker:false,lowLatencyMode:false});
-    hls.on(window.Hls.Events.ERROR,function(_,data){if(!data||!data.fatal)return;failLine(mine);});
+    hls.on(window.Hls.Events.ERROR,function(_,data){if(!data||!data.fatal)return;lastStatus=(data.response&&data.response.code)||lastStatus;lastErr=data.details||lastErr;failLine(mine);});
     hls.on(window.Hls.Events.MANIFEST_PARSED,function(){if(mine===token)tryPlay();});
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -923,7 +1014,7 @@ function attach(url,media,mine){
   if(hlsLike&&v.canPlayType('application/vnd.apple.mpegurl')){suppress=false;v.src=url;tryPlay();return;}
   if(hlsLike&&window.Hls&&window.Hls.isSupported()){
     hls=new window.Hls({enableWorker:false,lowLatencyMode:false});
-    hls.on(window.Hls.Events.ERROR,function(_,data){if(!data||!data.fatal)return;failLine(mine);});
+    hls.on(window.Hls.Events.ERROR,function(_,data){if(!data||!data.fatal)return;lastStatus=(data.response&&data.response.code)||lastStatus;lastErr=data.details||lastErr;failLine(mine);});
     hls.on(window.Hls.Events.MANIFEST_PARSED,function(){if(mine===token)tryPlay();});
     hls.loadSource(url);
     hls.attachMedia(v);
@@ -939,10 +1030,19 @@ async function go(k){
   progressId='';progressReady=false;
   const mine=++token;
   failed=false;played=false;pf=-1;outroTriggered=false;
-  i=k;sync();err.textContent='';goBtn.hidden=true;
+  i=k;sync();err.textContent='';goBtn.hidden=true;reresolved=false;lastStatus=0;lastErr='';hideRecovery();
   destroyHls();
   let result;const item=L[i];
-  try{result=await mediaURL(item.u);}catch(e){if(mine===token)failPlayback(((e&&e.message)||'这一集解析失败')+'，已停止连播');return;}
+  try{result=await mediaURL(item.u);}catch(e){
+    lastErr=(e&&e.message)||'这一集解析失败';
+    if(mine===token&&!reresolved&&looksExpired(lastStatus,lastErr)){
+      reresolved=true;
+      try{result=await mediaURL(item.u,true);}catch(e2){if(mine===token)failPlayback(((e2&&e2.message)||lastErr)+'，已停止连播');return;}
+    }else{
+      if(mine===token)failPlayback(lastErr+'，已停止连播');
+      return;
+    }
+  }
   if(mine!==token)return;
   progressId=item.p||result.progressId||'';pendingSeek=item.s||result.position||0;progressAt=0;
   if(result.fallbacks&&result.fallbacks.length) item.f=result.fallbacks;
@@ -986,6 +1086,15 @@ v.addEventListener('ended',function(){
   if(i+1<L.length)go(i+1);
 });
 v.addEventListener('error',function(){if(suppress||failed)return;if(!v.getAttribute('src')&&!hls&&(!art||!art.hls))return;failLine(token);});
+document.getElementById('retry').onclick=function(){failed=false;hideRecovery();go(i<0?START:i);};
+document.getElementById('switchLine').onclick=function(){
+  const item=(i>=0&&L[i])?L[i]:null; const list=item?lineList(item):[];
+  if(!item||list.length<=1)return;
+  failed=false; hideRecovery();
+  lineAt=(lineAt+1)%list.length; played=false;
+  err.textContent='已切换至线路 '+(lineAt+1)+'/'+list.length;
+  syncLines(); destroyHls(); attach(list[lineAt], item.m, token); arm(token);
+};
 document.getElementById('p').onclick=function(){go(i-1);};
 document.getElementById('n').onclick=function(){go(i+1);};
 document.getElementById('fs').onclick=function(){
