@@ -103,10 +103,21 @@ async function main() {
     await page.locator('[data-lib-section=saved] .card', { hasText: 'Fixture Live' }).waitFor();
     evidence.checks.push('live favorite displayed through UI');
 
-    await page.locator('#btnSettings').click(); await page.locator('[data-tab=play]').click();
-    await page.locator('#sNode').fill(''); await page.locator('#sSave').click(); await page.locator('[data-tab=subs]').click();
-    await page.locator('#subFormName').fill('Plugin Fixture'); await page.locator('#subFormURL').fill(fixtureBase + '/index.js'); await page.locator('#subFormType').selectOption('plugin'); await page.locator('#subFormBtn').click(); await page.locator('#sClose').click();
-    await page.locator('#subBtn').click(); await page.getByRole('menuitemradio', { name: /Plugin Fixture/ }).click();
+    await page.locator('#btnSettings').click();
+    await page.locator('[data-tab=play]').click();
+    await page.locator('#sNode').fill('');
+    await page.locator('#sSave').click();
+    await page.getByText('设置已保存', { exact: true }).waitFor();
+    await page.locator('[data-tab=subs]').click();
+    await page.locator('#subFormName').fill('Plugin Fixture');
+    await page.locator('#subFormURL').fill(fixtureBase + '/index.js');
+    await page.locator('#subFormType').selectOption('plugin');
+    await page.locator('#subFormBtn').click();
+    await page.getByText('已添加，可在左上角切换', { exact: true }).waitFor();
+    await page.locator('#sClose').click();
+    await page.locator('#settings').waitFor({ state: 'hidden' });
+    await page.locator('#subBtn').click();
+    await page.getByRole('menuitemradio', { name: /Plugin Fixture/ }).click();
     await page.locator('#sourceTrust[open]').waitFor(); await page.locator('#trustApprove').click();
     await page.locator('.card', { hasText: 'Fixture Movie' }).waitFor();
     await page.locator('#q').fill('fixture-error'); await page.locator('#q').press('Enter');
