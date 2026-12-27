@@ -85,6 +85,7 @@ new_fixture() {
   local name="$1" root="$FIXTURE/$1"
   mkdir -p "$root/scripts" "$root/mock-bin" "$root/dist/darwin-universal/$APP_NAME.app" "$root/out"
   cp "$SOURCE_ROOT/scripts/build.sh" "$root/scripts/build.sh"
+  cp "$SOURCE_ROOT/scripts/fetch-libmpv.sh" "$root/scripts/fetch-libmpv.sh"
   cp "$SOURCE_ROOT/mygo.json" "$root/mygo.json"
   printf '%s\n' prior-dist > "$root/dist/darwin-universal/$APP_NAME.app/KEEP"
   cat > "$root/mock-bin/go" <<'MOCK'
@@ -207,7 +208,7 @@ run_script() {
     JSTV_CACHE_ROOT="$root/cache-root" GOCACHE="$root/custom-gocache" \
     GOMODCACHE="$root/custom-gomodcache" GOPATH="$root/custom-gopath" \
     GOTOOLCHAIN=local GOPROXY=off JSTV_LSREGISTER="$root/mock-bin/lsregister" \
-    PATH="$root/mock-bin:$PATH" bash "$root/scripts/build.sh" "$@"
+    JSTV_SKIP_LIBMPV_FETCH=1 PATH="$root/mock-bin:$PATH" bash "$root/scripts/build.sh" "$@"
 }
 
 run_ci_script() {
@@ -215,7 +216,7 @@ run_ci_script() {
   env -u JSTV_CACHE_ROOT -u GOCACHE -u GOMODCACHE -u GOPATH -u GOTOOLCHAIN -u GOPROXY \
     TEST_ROOT="$root" TEST_LOG="$root/tool.log" GO_BIN="$root/mock-bin/go" \
     RUNNER_TEMP="$root/runner-temp" CI=true JSTV_LSREGISTER="$root/mock-bin/lsregister" \
-    PATH="$root/mock-bin:$PATH" bash "$root/scripts/build.sh" "$@"
+    JSTV_SKIP_LIBMPV_FETCH=1 PATH="$root/mock-bin:$PATH" bash "$root/scripts/build.sh" "$@"
 }
 
 # Default success: validates/publishes archives, unregisters only fresh app,

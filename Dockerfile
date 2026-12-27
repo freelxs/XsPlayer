@@ -4,7 +4,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/jstv-player .
+# Headless web image: no CGO, no libmpv download, nolibmpv stub only.
+RUN CGO_ENABLED=0 go build -tags nolibmpv -trimpath -ldflags="-s -w" -o /out/jstv-player .
 
 FROM node:24-bookworm-slim
 RUN apt-get update \

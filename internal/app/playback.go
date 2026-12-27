@@ -77,6 +77,13 @@ func (p *Player) Open(st catvod.Stream, title string) error {
 	if player == "builtin" || player == "" {
 		s := p.GetSettings()
 		item := builtinItem{Title: title, URL: u, Media: kind, ProgressID: st.ProgressID, Position: st.Position, Fallbacks: p.proxiedFallbacks(st.Fallbacks)}
+		if p.nativeReady() {
+			p.prepareNativeQueue("", "", "", []builtinItem{item}, 0, s.SkipIntro, s.SkipOutro, st.ProgressID)
+			if p.startPreparedNative() {
+				return nil
+			}
+		}
+		p.closeNative()
 		p.openBuiltin(title, builtinPlayerPage([]builtinItem{item}, 0, s.SkipIntro, s.SkipOutro))
 		return nil
 	}
@@ -134,6 +141,11 @@ func (p *Player) openBuiltin(title, page string) {
 // is open. Do not call it from a unit test: Window.Close waits on the UI
 // thread, and the test process is not running the GUI loop.
 func (p *Player) closeBuiltin() {
+	p.closeNative()
+	p.closeBuiltinWindow()
+}
+
+func (p *Player) closeBuiltinWindow() {
 	p.builtinMu.Lock()
 	w := p.builtinWin
 	p.builtinMu.Unlock()
@@ -215,6 +227,7 @@ func (p *Player) mpvStopScript(u string) string {
 	}
 	return script
 }
+
 // playerPage is one already-resolved stream in the in-window player.
 func playerPage(u, title string) string {
 	return builtinPlayerPage([]builtinItem{{Title: title, URL: u}}, 0, 0, 0)

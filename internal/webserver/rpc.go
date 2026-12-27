@@ -142,6 +142,7 @@ func playerMethods() map[string]reflect.Method {
 		"SwitchSubscription": true, "LoadSource": true, "ApproveSource": true, "StopSource": true,
 		"ProbeNodePermissions": true, "Home": true, "HomeSnapshot": true, "Category": true, "Search": true,
 		"Detail": true, "GetHistory": true, "Open": true, "PlayEpisodes": true,
+		"NativePlaybackStatus": true, "NativeJump": true,
 		"GetFavorites": true, "ToggleFavorite": true, "ReportProgress": true,
 		"ListHistory": true, "RemoveHistory": true, "ClearHistory": true,
 		"SetWatched": true, "ExportLibrary": true, "ImportLibrary": true,

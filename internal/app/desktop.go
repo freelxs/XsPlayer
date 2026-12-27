@@ -198,6 +198,9 @@ func (p *Player) handleMediaCommand(cmd mygo.MediaCommand, pos time.Duration) {
 	if p.webMode.Load() {
 		return
 	}
+	if p.nativeMediaCommand(cmd, pos) {
+		return
+	}
 	p.builtinMu.Lock()
 	w := p.builtinWin
 	p.builtinMu.Unlock()

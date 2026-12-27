@@ -85,7 +85,7 @@ cleanup_owned_staging() {
   for path in "${OWNED_RESOURCE_DIRS[@]-}"; do
     [[ -n "$path" ]] || continue
     case "$path" in
-      "$ROOT/resources/darwin"|"$ROOT/resources/windows-amd64") [[ ! -L "$path" ]] && rm -rf -- "$path" || true ;;
+      "$ROOT/resources/darwin"|"$ROOT/resources/windows-amd64"|"$ROOT/resources/darwin-arm64"|"$ROOT/resources/darwin-amd64") [[ ! -L "$path" ]] && rm -rf -- "$path" || true ;;
       *) echo "Refusing to clean unexpected resource path: $path" >&2 ;;
     esac
   done
@@ -201,6 +201,10 @@ build_darwin() {
   local build_root app_dir platform_dir dmg_source zip_tmp dmg_tmp zip_final dmg_final
   local keep_path=""
   echo "==> 构建 darwin/universal"
+  bash "$ROOT/scripts/fetch-libmpv.sh" darwin/universal
+  if [[ "${JSTV_SKIP_LIBMPV_FETCH:-}" != 1 ]]; then
+    OWNED_RESOURCE_DIRS+=("$ROOT/resources/darwin-arm64" "$ROOT/resources/darwin-amd64")
+  fi
   build_root="$(mktemp -d "$OUT/.jstv-build.XXXXXX")"
   if [[ "$WITH_NODE" -eq 1 ]]; then
     stage_node_macos
@@ -221,6 +225,17 @@ build_darwin() {
   if [[ ! -d "$app_dir" ]]; then
     echo "构建没有生成预期 app；隔离输出保留在: $build_root" >&2
     return 1
+  fi
+  if [[ "${JSTV_SKIP_LIBMPV_FETCH:-}" != 1 ]]; then
+    local bundled_mpv=""
+    if [[ -f "$app_dir/Contents/MacOS/libmpv.dylib" ]]; then
+      bundled_mpv="$app_dir/Contents/MacOS/libmpv.dylib"
+    elif [[ -f "$app_dir/Contents/Frameworks/libmpv.dylib" ]]; then
+      bundled_mpv="$app_dir/Contents/Frameworks/libmpv.dylib"
+    else
+      bundled_mpv="$(find "$app_dir" -name 'libmpv.dylib' -print -quit)"
+    fi
+    [[ -n "$bundled_mpv" ]] || { echo "macOS 包缺少可替换的 libmpv.dylib" >&2; return 1; }
   fi
   if [[ "$WITH_NODE" -eq 1 ]]; then
     local arm_node="$app_dir/Contents/Resources/node/arm64/bin/node"
@@ -309,11 +324,18 @@ build_darwin() {
 build_windows() {
   local platform_dir zip_final zip_tmp
   echo "==> 构建 windows/amd64"
+  bash "$ROOT/scripts/fetch-libmpv.sh" windows/amd64
   if [[ "$WITH_NODE" -eq 1 ]]; then
     stage_node_windows
   fi
   "$GO_BIN" tool mygo build -platform windows/amd64
   platform_dir="$ROOT/dist/windows-amd64"
+  local dll_src="${JSTV_CACHE_ROOT:-$CACHE_ROOT}/libmpv/mpv-2.dll"
+  [[ -f "$dll_src" ]] || dll_src="$CACHE_ROOT/libmpv/mpv-2.dll"
+  if [[ "${JSTV_SKIP_LIBMPV_FETCH:-}" != 1 ]]; then
+    [[ -f "$dll_src" ]] || { echo "Windows 构建缺少已校验的 mpv-2.dll" >&2; return 1; }
+    cp "$dll_src" "$platform_dir/mpv-2.dll"
+  fi
   local suffix=""
   [[ "$WITH_NODE" -eq 1 ]] && suffix="-with-node"
   zip_final="$OUT/$NAME-$VERSION-windows-amd64$suffix.zip"
@@ -325,9 +347,17 @@ build_windows() {
   if [[ "$WITH_NODE" -eq 1 ]]; then
     [[ -f "$platform_dir/node/bin/node.exe" && -f "$platform_dir/node/LICENSE" ]] || { echo "Windows build lacks bundled Node files" >&2; return 1; }
   fi
+  local zip_items=("$NAME.exe" icon.png)
+  if [[ -f "$platform_dir/mpv-2.dll" ]]; then
+    zip_items+=(mpv-2.dll)
+  elif [[ "${JSTV_SKIP_LIBMPV_FETCH:-}" != 1 ]]; then
+    echo "Windows 构建缺少 mpv-2.dll" >&2
+    return 1
+  fi
   if [[ "$WITH_NODE" -eq 1 ]]; then
-    if ! (cd "$platform_dir" && zip -X -r "$zip_tmp" "$NAME.exe" icon.png node); then rm -f "$zip_tmp"; return 1; fi
-  elif ! (cd "$platform_dir" && zip -X -r "$zip_tmp" "$NAME.exe" icon.png); then
+    zip_items+=(node)
+  fi
+  if ! (cd "$platform_dir" && zip -X -r "$zip_tmp" "${zip_items[@]}"); then
     rm -f "$zip_tmp"
     return 1
   fi

@@ -154,6 +154,9 @@ type Player struct {
 	builtinMu  sync.Mutex
 	builtinWin *mygo.Window
 
+	// native holds the desktop libmpv session. Web mode never starts it.
+	native nativeRuntime
+
 	appVersion string
 	desktop    DesktopHooks
 

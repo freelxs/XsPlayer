@@ -857,6 +857,24 @@ async function play(site, line, idx, vodId, title, btn, quality) {
     return;
   }
   const stage = typeof document?.querySelector === 'function' ? document.querySelector('#playerStage') : null;
+  if (!window.__JSTV_WEB__ && stage && stage.dataset?.native === '1' &&
+      stage.dataset?.activeVodId === vodId &&
+      stage.dataset?.activeFlag === flag) {
+    btn?.classList.remove('busy');
+    $$('.ep.last').forEach((b) => b.classList.remove('last'));
+    btn?.classList.add('last');
+    btn?.classList.add('played');
+    if (typeof window.__jstvHighlightPlaying === 'function') {
+      window.__jstvHighlightPlaying(flag, idx);
+    } else if (typeof window.__jstvOnEpisodeChange === 'function') {
+      window.__jstvOnEpisodeChange(idx);
+    }
+    try {
+      await call('NativeJump', idx);
+      hideToast();
+    } catch (e) { toast(errMsg(e), { err: true, ms: 6000 }); }
+    return;
+  }
   const iframe = (stage && typeof stage.querySelector === 'function') ? stage.querySelector('iframe.embedded-player-frame') : null;
   if (stage && iframe && iframe.contentWindow &&
       stage.dataset?.activeVodId === vodId &&
@@ -907,10 +925,33 @@ async function play(site, line, idx, vodId, title, btn, quality) {
       $('#lines').prepend(box); box.scrollIntoView({ block: 'nearest' });
     }
     btn?.classList.add('played');
+    if (!window.__JSTV_WEB__) {
+      await showNativePlaybackStatus(stage, vodId, flag);
+    }
   } catch (e) { toast(errMsg(e), { err: true, ms: 6000 }); }
   finally {
     btn?.classList.remove('busy');
   }
+}
+
+async function showNativePlaybackStatus(stage, vodId, flag) {
+  if (!stage || window.__JSTV_WEB__) return;
+  let status = null;
+  try { status = await call('NativePlaybackStatus'); } catch (e) { return; }
+  if (status?.notice) toast(status.notice, { err: true, ms: 6000 });
+  if (!status?.active) {
+    if (stage.dataset) delete stage.dataset.native;
+    return;
+  }
+  stage.dataset.native = '1';
+  stage.dataset.activeVodId = status.vodId || vodId;
+  stage.dataset.activeFlag = status.flag || flag;
+  const title = status.title || '';
+  stage.replaceChildren(el('div', { class: 'native-playing' },
+    el('strong', {}, '正在原生窗口播放'),
+    el('span', { class: 'native-playing-en' }, 'Playing in native window'),
+    title ? el('span', { class: 'native-playing-title' }, title) : null
+  ));
 }
 
 // ---- settings sheet ----

@@ -1,5 +1,7 @@
 dist/
 build/
+resources/darwin-arm64/
+resources/darwin-amd64/
 .mygo/
 out/
 test-logs/

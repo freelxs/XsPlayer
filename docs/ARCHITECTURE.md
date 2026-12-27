@@ -9,6 +9,7 @@ flowchart TD
     Web --> App
     App --> Cat[internal/catvod：插件协议与运行时]
     App --> External[internal/externalplayer：外部播放器适配]
+    App --> Native[internal/nativeplayer：桌面 libmpv 窗口]
     App --> Live[internal/live：M3U/TXT 与 TVBox lives 数据]
     App --> Atomic[internal/atomicfile：完整文件发布]
     Cat --> Atomic
@@ -20,6 +21,7 @@ flowchart TD
 - `app` 持有 Player 状态、锁和生命周期，协调设置、订阅、插件加载、浏览、搜索、播放、历史及日志。文件按用例划分；需要同一状态和锁的流程留在这个包中。
 - `webserver` 负责网页模式环境配置、认证、RPC、流式响应、海报和媒体转发。RPC 方法白名单保持显式声明。
 - `externalplayer` 负责本机播放器发现、启动参数与平台命令适配。保存设置、用户对话框调用和播放用例由 `app` 协调。
+- `nativeplayer` 封装桌面 `mygo-player`（libmpv）会话、原生窗口和 HUD。`nolibmpv` 构建标签提供空实现。网页模式与 Docker 不初始化该播放器，也不加载 libmpv。
 - `catvod` 负责源下载、Node 插件宿主、协议客户端、媒体代理和可选播放桥。
 - `live` 独立实现直播列表、TVBox lives 和参考图片外壳的纯数据解析；不加载点播 spiders。频道保持结构化 URL 和 headers，避免点播字符串分隔符破坏直播地址。
 - `atomicfile` 提供私有 JSON 与文件替换，包含 Windows 替换语义；应用层不依赖网页服务器的文件工具。
@@ -37,6 +39,8 @@ flowchart TD
 `main.go` 嵌入 `web/` 和 `webassets/`。通过 `fs.FS` 向应用与网页服务器提供资源，包内部不依赖进程工作目录。测试使用同一资源目录。
 
 `app.New` 创建运行时对象。桌面模式将其 `Player` 交给 MyGo 绑定；网页模式通过相同的 Player 执行用例。运行时对象承载网页适配所需的搜索与代理访问，避免给前端 Player 绑定增加部署方法。
+
+桌面内置播放默认打开原生 Content 窗口承载 `player.View`。主窗口仍是 `URL: "/"` 的目录 WebView。喂给 libmpv 的是已有 HeaderProxy 地址，并且 `NetworkAcceleration: false`，避免和代理的 Range / HLS 预取重复加速。下载速度 HUD 读取 `HeaderProxy.DownloadSpeed()`。`player.New` 失败时回退 Artplayer。`--web` / `JSTV_MODE=web` 仍是唯一模式开关。
 
 重构保留 `Player.*` 方法、JSON 字段、HTTP 路径与响应、用户数据位置和平台行为。`mygo.ts` 由 `go tool mygo generate` 生成。新增用户能力时应明确维护这些契约。
 

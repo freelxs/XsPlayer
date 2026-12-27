@@ -597,6 +597,7 @@ func (p *Player) PlayEpisodes(ctx context.Context, api, vodID, show, flag string
 		items[start].Media = kind
 		items[start].ProgressID, items[start].Position = progressID, position
 		items[start].Fallbacks = p.proxiedFallbacks(first.Fallbacks)
+		p.prepareNativeQueue(id, vodID, flag, items, start, s.SkipIntro, s.SkipOutro, progressID)
 		return nil, startContinuousPlayback(p, s.Player, "", title, builtinPlayerPage(items, start, s.SkipIntro, s.SkipOutro))
 	}
 	return nil, startContinuousPlayback(p, s.Player, p.eps.playlistURL(id), "", "")
@@ -606,6 +607,10 @@ func (p *Player) PlayEpisodes(ctx context.Context, api, vodID, show, flag string
 // can observe the queue without a window or an installed player.
 var startContinuousPlayback = func(p *Player, player, media, title, page string) error {
 	if player == "builtin" || player == "" {
+		if p.startPreparedNative() {
+			return nil
+		}
+		p.closeNative()
 		p.openBuiltin(title, page)
 		return nil
 	}

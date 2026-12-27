@@ -24,7 +24,7 @@
 - 应用启动时验证完整性和已批准清单后默认使用最后成功缓存版本；“重新加载”和“强制下载刷新”均绕过缓存直接拉取最新订阅。新版启动失败时，可显式确认并回退原缓存版本
 - 分类筛选 UI：支持 `home.filters` 中按分类 ID 提供的字符串选项格式；无效或缺失 metadata 时安全隐藏筛选控件
 - 详情页、多线路剧集列表、多清晰度选择
-- 播放：默认内置播放器（内嵌双栏布局：左侧 16:9 播放画面 + 右侧选集列表，深度贴合系统窗口与分屏）、外部播放器（mpv、PotPlayer、IINA、SenPlayer、自定义播放器、系统默认）；需要请求头的流经本地代理转发。内置播放器在备用地址和线路都失败后会给出重试、换线路，以及用本机已安装的外部播放器打开当前项，不必先改设置。直链若返回 HTTP 401/403/410 或带过期信号，同一集会重新解析一次，并防止循环重试
+- 播放：桌面默认内置播放器使用独立的原生 libmpv 窗口（`mygo-player`），主窗口仍是目录 WebView，可继续选集并切换原生窗口中的当前集。libmpv 无法加载时自动回退到原来的 Artplayer 窗口并提示。外部播放器（mpv、PotPlayer、IINA、SenPlayer、自定义播放器、系统默认）不变。需要请求头的流经本地代理转发。内置播放器在备用地址和线路都失败后会给出重试、换线路，以及用本机已安装的外部播放器打开当前项，不必先改设置。直链若返回 HTTP 401/403/410 或带过期信号，同一集会重新解析一次，并防止循环重试
 - **连播**：点某一集后，同一线路的后续剧集自动接着播放。若这一集返回多个清晰度，选定一个后按该清晰度连播，后面每一集仍在播到时才向插件解析（mpv / IINA / PotPlayer / 自定义播放器通过本地 M3U 播放列表；内置播放器在窗口里用上一集 / 下一集切换，播完自动下一集，也可以回到更早的集）。SenPlayer 和系统播放器的启动方式只接受一个地址，连播会退回当前这一集。设置 → 播放里可关闭。当前一集播放时会在后台提前解析并预热下一集，mpv / IINA 还会在快结束时提前打开下一项，换集不卡顿。启动 IINA 时传入仅用于该次启动的 `disableOSDFileStartMsg` 偏好覆盖，不写入 IINA 全局偏好。记住每部剧上次看到的集数，详情页可“继续播放”
 - 浅色 / 深色模式跟随系统；海报网格、骨架屏加载、空状态和错误状态（带重试）
 - 插件或点播站点返回网页（`parse:1`、`jx` 或 `text/html`）时，先从页面里的 video/source、MacCMS `player_` 对象、iframe 和媒体地址提取直链，再用配置里的 `parses`（type 0 网页、type 1 JSON，按 flag 匹配）。桌面模式最后用隐藏的 WebView 嗅探媒体请求，在播放器里播放，12 秒没有结果会给出明确错误。网页模式不做嗅探。解析成功的地址进入连播队列
@@ -40,7 +40,7 @@
 - macOS 13+（Apple Silicon / Intel 通用包）、Windows 10/11 x64（需要 WebView2，Windows 11 自带）、Linux x64（需要 GTK 4.14+ 和 WebKitGTK 6.0）。Linux 上用内置播放器看 HLS 时，WebKitGTK 还需要 GStreamer 解码插件：`gstreamer1.0-plugins-good`、`gstreamer1.0-plugins-bad`、`gstreamer1.0-libav`。Debian 包依赖 GTK 4.14+、WebKitGTK 6.0，并把这三项 GStreamer 插件列为依赖。AC3 等专利编码另需 `gstreamer1.0-plugins-ugly`。Fedora 上对应包名是 `gstreamer1-plugins-good`、`gstreamer1-plugins-bad-free` 和 `gstreamer1-libav`。
 - Node.js 18+（CatPaw 插件需要；TVBox 的 `.js` 站点优先用内置 QuickJS，失败时才需要 Node。原生直播不需要）。可用 `--with-node` 构建包内置 Node；选择顺序为设置中的显式路径、包内 Node、系统 Node。精简包仍要求系统 Node，也可在设置里填写路径。
 - 推荐安装 mpv：macOS `brew install mpv`，Windows `scoop install mpv`（或放进 PATH），Ubuntu `sudo apt install mpv`。macOS 也可用 [IINA](https://iina.io) 或 [SenPlayer](https://apps.apple.com/app/senplayer-media-player/id6443975850)。
-- 桌面端与网页模式默认均使用**内置播放器（内嵌双栏布局）**：视频完全嵌在主窗口内部，原生支持 macOS 窗口平铺（Tiling）、台前调度（Stage Manager）、分屏、多显示器与全屏，无需外部独立弹窗，也不会出现窗口无法置顶或与主界面脱节的问题。若偏好独立窗口或外部解码渲染，也可在「设置 → 播放」中选用外部播放器（macOS 推荐 IINA / SenPlayer / mpv，Windows 推荐 PotPlayer / mpv，Linux 推荐 mpv）。PotPlayer 会在 PATH、注册表（App Paths 和 PotPlayer 自己的 ProgramPath）、`Program Files` / `Program Files (x86)` 下的 `DAUM\PotPlayer` 等目录里查找 `PotPlayerMini64.exe` / `PotPlayerMini.exe`。SenPlayer 先看 `/Applications/SenPlayer.app` 和 `~/Applications/SenPlayer.app`，再按 bundle id `com.wuziqi.SenPlayer` 用 Spotlight 查找。找到后用 `open -b` 打开 `senplayer://x-callback-url/play?url=`，地址是本地代理 URL，请求头由代理加上。这个 scheme 只播放一个地址，所以不会把连播 M3U 交给 SenPlayer。
+- 桌面端默认使用**混合窗口**：主窗口保持目录 WebView；选择内置播放器时另开原生 libmpv 窗口播放，并带播放控制。主窗口显示「正在原生窗口播放 / Playing in native window」，右侧选集仍可点选换集。libmpv 缺失或初始化失败时回退到 Artplayer 窗口。网页模式与 Docker 不加载 libmpv，继续用浏览器里的 HTML5 / hls.js。外部播放器仍可在「设置 → 播放」中选用（macOS 推荐 IINA / SenPlayer / mpv，Windows 推荐 PotPlayer / mpv，Linux 推荐 mpv）。PotPlayer 会在 PATH、注册表（App Paths 和 PotPlayer 自己的 ProgramPath）、`Program Files` / `Program Files (x86)` 下的 `DAUM\PotPlayer` 等目录里查找 `PotPlayerMini64.exe` / `PotPlayerMini.exe`。SenPlayer 先看 `/Applications/SenPlayer.app` 和 `~/Applications/SenPlayer.app`，再按 bundle id `com.wuziqi.SenPlayer` 用 Spotlight 查找。找到后用 `open -b` 打开 `senplayer://x-callback-url/play?url=`，地址是本地代理 URL，请求头由代理加上。这个 scheme 只播放一个地址，所以不会把连播 M3U 交给 SenPlayer。
 - 设置 → 播放里可以选「自定义播放器」，用系统文件对话框选择 macOS `.app`、Windows `.exe` 或 Linux 可执行文件，并可选附加参数。参数里的 `{url}` 会换成代理地址或连播 M3U；不写 `{url}` 时地址追加在参数末尾。程序以参数列表启动，不经过 shell。路径必须存在且能启动，否则保存和播放都会提示错误。
 - 所有外部播放器拿到的都是本地代理地址，请求头由代理加上。默认播放器只在还没保存过播放器设置时生效；已经保存过的设置不会被改动，SenPlayer 和自定义播放器也不会被自动选上。可在设置 → 播放里切换。
 
@@ -127,7 +127,7 @@ go tool mygo dev                                # 开发模式
 
 1. 打开 App → 设置 → 订阅，选择 JS 插件或 M3U/TXT/TVBox 直播，添加你自己的地址。自动模式将 JS/MD5 后缀识别为插件，其余按内容识别直播；目录形式的插件地址请选择“JS 插件”。
 2. 点左上角的订阅名切换订阅；左侧选站点，上方选分类；回车搜索。
-3. 点剧集播放。设置 → 播放里选「内置播放器（窗口内 HLS / MP4）」时，画面留在应用窗口里，可以用上一集、下一集和关闭。放不了时，恢复面板可以重试、换线路，或直接用本机已安装的 mpv / IINA / SenPlayer / PotPlayer 打开当前项。选了外部播放器之后，仍然由那个程序打开，不会改回窗口内播放。
+3. 点剧集播放。设置 → 播放里选「内置播放器」时，桌面会打开原生 libmpv 窗口，主窗口保留选集。放不了时，恢复面板可以重试、换线路，或直接用本机已安装的 mpv / IINA / SenPlayer / PotPlayer 打开当前项。选了外部播放器之后，仍然由那个程序打开。
 4. 设置 → 日志 可查看插件进程输出；播放 → 持久化脱敏日志默认关闭，开启后写入应用数据目录 `logs/`。日志页只显示行时间戳在最近 7 天内的日志，启动和读取时清理过期行；4 MiB 容量上限可能导致更早淘汰。清除日志不影响 pin、播放记录或插件配置。
 
 数据目录：macOS `~/Library/Application Support/XsPlayer/`（旧版本兼容 `JSTV Player/`），Windows `%APPDATA%\XsPlayer\`，Linux `~/.config/XsPlayer/`（以 MyGo 的用户数据目录为准）。里面有 `settings.json`，以及每个订阅各自的 `subs/<id>/`（插件文件、插件数据和首页快照 `catalog/`）。
@@ -211,7 +211,7 @@ go build -o jstv-player .
 ./jstv-player --web
 ```
 
-镜像里带 Node.js 24，插件不需要再装 Node。镜像只提供网页模式，不包含桌面窗口。
+镜像里带 Node.js 24，插件不需要再装 Node。镜像只提供网页模式，不包含桌面窗口，也不下载或打包 libmpv。网页模式只由 `--web` 或 `JSTV_MODE=web` 打开。
 
 ## 目录
 
@@ -244,4 +244,4 @@ docs/                  协议、安全与架构说明
 
 ## 许可证
 
-本项目以 [MIT + NO CLAUDE 许可证（MITNC-1.0）](LICENSE) 开源。许可证只覆盖本仓库的代码；第三方插件及其内容不在本项目范围内，使用方式见上方免责声明。
+本项目以 [MIT + NO CLAUDE 许可证（MITNC-1.0）](LICENSE) 开源。许可证只覆盖本仓库的代码；第三方插件及其内容不在本项目范围内，使用方式见上方免责声明。桌面包中的 libmpv 是单独的 LGPL-2.1-or-later 动态库，来源、替换方法和 `MYGO_NATIVE_MPV` 见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。

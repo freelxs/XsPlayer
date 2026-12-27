@@ -124,6 +124,19 @@ export interface LoadResult {
   repoLines?: RepoLine[];
 }
 
+/**
+ * NativeStatus is what the directory page shows while desktop playback
+ * runs in the native libmpv window.
+ */
+export interface NativeStatus {
+  active: boolean;
+  vodId?: string;
+  flag?: string;
+  title?: string;
+  index: number;
+  notice?: string;
+}
+
 /** RepoLine is one address inside a multi-repository config. */
 export interface RepoLine {
   name: string;
@@ -180,6 +193,11 @@ export interface Settings {
   disableAdBlock: boolean;
   /** DisableHLSAdFilter turns off built-in HLS ad-segment filtering in the media proxy. */
   disableHlsAdFilter: boolean;
+  /**
+   * DisableNetworkAcceleration turns off VOD loopback acceleration in the
+   * media proxy. Live streams stay unaccelerated even when this is false.
+   */
+  disableNetworkAcceleration: boolean;
   /**
    * BangumiToken is an optional personal Bangumi Access Token stored only in
    * the user's private settings.json and sent exclusively to Bangumi APIs.
@@ -366,6 +384,10 @@ export const Player = {
   loadSource: bind<[], LoadResult | null>("Player.LoadSource", () => []),
   /** Logs returns the recent output of the source process. */
   logs: bind<[], string[]>("Player.Logs", () => []),
+  /** NativeJump switches the native window to another episode of the current line. */
+  nativeJump: bind<[number], void>("Player.NativeJump", (index: number) => [index]),
+  /** NativePlaybackStatus reports whether the native window is playing. */
+  nativePlaybackStatus: bind<[], NativeStatus>("Player.NativePlaybackStatus", () => []),
   /** Open plays a stream with the configured player. */
   open: bind<[Stream, string], void>("Player.Open", (st: Stream, title: string) => [st, title]),
   /**

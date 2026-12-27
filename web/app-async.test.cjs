@@ -738,6 +738,25 @@ test('openDetail creates dual-column layout with #playerStage and vertical episo
   assert.equal(eps[0].textContent, '第1集');
 });
 
+test('play switches episode in the native window without starting a new session', async () => {
+  let jumps = [];
+  const harness = makeApp(async (method, idx) => {
+    if (method === 'NativeJump') {
+      jumps.push(idx);
+      return null;
+    }
+    if (method === 'PlayEpisodes') throw new Error('should not restart playback');
+    return {};
+  });
+  const line = { flag: '线路1', episodes: [{ name: '第1集', id: 'e1' }, { name: '第2集', id: 'e2' }] };
+  const stage = harness.el('#playerStage');
+  stage.dataset.native = '1';
+  stage.dataset.activeVodId = 'vod-1';
+  stage.dataset.activeFlag = '线路1';
+  await harness.app.play(site('示例'), line, 1, 'vod-1', '节目', null);
+  assert.deepEqual(jumps, [1]);
+});
+
 test('play switches episode in-place when embedded player is active on the same line', async () => {
   let playEpisodesCalls = 0;
   const harness = makeApp(async (method) => {

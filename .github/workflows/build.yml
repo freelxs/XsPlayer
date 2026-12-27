@@ -177,6 +177,7 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           set -euo pipefail
+          bash scripts/fetch-libmpv.sh darwin/universal
           bash scripts/build.sh darwin
           bash scripts/build.sh darwin --with-node
       - name: Build Windows slim and bundled Node packages
@@ -207,11 +208,18 @@ jobs:
           $ownsResourceRoot = $false
           New-Item $out -ItemType Directory -Force | Out-Null
           try {
+            bash scripts/fetch-libmpv.sh windows/amd64
+            if ($LASTEXITCODE -ne 0) { throw "libmpv fetch failed with exit code $LASTEXITCODE" }
             go tool mygo build -platform windows/amd64
             if ($LASTEXITCODE -ne 0) { throw "Slim Windows build failed with exit code $LASTEXITCODE" }
             $dist = Join-Path $PWD 'dist/windows-amd64'
+            $dll = Join-Path $env:RUNNER_TEMP 'jstv-player-cache/libmpv/mpv-2.dll'
+            if (-not (Test-Path $dll)) { $dll = Join-Path $PWD '.cache-libmpv/mpv-2.dll' }
+            $cacheDll = Join-Path $env:RUNNER_TEMP 'jstv-player-cache/libmpv/mpv-2.dll'
+            if (-not (Test-Path $cacheDll)) { throw 'Verified mpv-2.dll is missing' }
+            Copy-Item $cacheDll (Join-Path $dist 'mpv-2.dll') -Force
             $slim = Join-Path $out "$appName-$version-windows-amd64.zip"
-            Compress-Archive -Path (Join-Path $dist "$appName.exe"), (Join-Path $dist 'icon.png') -DestinationPath $slim -Force
+            Compress-Archive -Path (Join-Path $dist "$appName.exe"), (Join-Path $dist 'icon.png'), (Join-Path $dist 'mpv-2.dll') -DestinationPath $slim -Force
             $setup = Get-ChildItem $dist -Filter '*etup*.exe' | Select-Object -First 1
             if ($setup) { Copy-Item $setup.FullName (Join-Path $out "$appName-$version-windows-amd64-setup.exe") }
             Get-ChildItem (Join-Path $dist '*') -Include 'update-*.json','*.delta','*.tar.gz' -File | ForEach-Object { Copy-Item $_.FullName (Join-Path $out $_.Name) -Force }
@@ -237,10 +245,12 @@ jobs:
             go tool mygo build -platform windows/amd64
             if ($LASTEXITCODE -ne 0) { throw "Bundled Node Windows build failed with exit code $LASTEXITCODE" }
             $dist = Join-Path $PWD 'dist/windows-amd64'
+            Copy-Item $cacheDll (Join-Path $dist 'mpv-2.dll') -Force
             $fat = Join-Path $out "$appName-$version-windows-amd64-with-node.zip"
-            Compress-Archive -Path (Join-Path $dist "$appName.exe"), (Join-Path $dist 'icon.png'), (Join-Path $dist 'node') -DestinationPath $fat -Force
+            Compress-Archive -Path (Join-Path $dist "$appName.exe"), (Join-Path $dist 'icon.png'), (Join-Path $dist 'mpv-2.dll'), (Join-Path $dist 'node') -DestinationPath $fat -Force
             $fatCheck = Join-Path $env:RUNNER_TEMP 'fat-check'
             Expand-Archive $fat $fatCheck -Force
+            if (-not (Test-Path (Join-Path $fatCheck 'mpv-2.dll'))) { throw 'mpv-2.dll missing from bundled Node Windows package' }
             if (-not (Test-Path (Join-Path $fatCheck 'node/bin/node.exe')) -or -not (Test-Path (Join-Path $fatCheck 'node/LICENSE'))) { throw 'Bundled Node files missing from Windows package' }
             if ((Get-Item (Join-Path $fatCheck 'node/bin/node.exe')).Length -lt 1000000) { throw 'Bundled Node executable is unexpectedly small' }
             $setup = Get-ChildItem $dist -Filter '*etup*.exe' | Select-Object -First 1
@@ -258,7 +268,11 @@ jobs:
           set -euo pipefail
           V=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' mygo.json)
           SLUG=$(sed -n 's/.*"slug": *"\([^"]*\)".*/\1/p' mygo.json)
+          bash scripts/fetch-libmpv.sh linux/amd64
           go tool mygo build -platform linux/amd64
+          cache_root="${JSTV_CACHE_ROOT:-${RUNNER_TEMP}/jstv-player-cache}"
+          cp "$cache_root/libmpv/libmpv.so" dist/linux-amd64/libmpv.so
+          test -f dist/linux-amd64/libmpv.so
           mkdir -p out
           cd dist/linux-amd64
           for f in *.deb; do if [ -e "$f" ]; then cp "$f" "../../out/$f"; fi; done
