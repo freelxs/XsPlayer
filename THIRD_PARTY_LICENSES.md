@@ -17,7 +17,9 @@ replaceable dynamic libraries:
 
 SHA-256 values and download URLs come from mygo-player's
 `internal/desktopmpv/mygo-plugin.json`. `scripts/fetch-libmpv.sh` verifies each
-download before packaging.
+download before packaging. `mygo build` then installs those verified plugin
+libraries into the desktop package; on macOS it lipos the arm64 and amd64
+dylibs into one universal `libmpv.dylib`.
 
 Corresponding source for these libmpv builds is available from the mygo-player
 `native-mpv` release and from the upstream mpv / FFmpeg projects used to produce

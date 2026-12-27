@@ -42,6 +42,54 @@ func TestFetchWindowsDLLPreservesBinaryBytes(t *testing.T) {
 	}
 }
 
+func TestFetchDarwinKeepsVerifiedLibrariesOutOfResources(t *testing.T) {
+	arm := []byte("darwin-arm64-fixture")
+	amd := []byte("darwin-amd64-fixture")
+	armSum := sha256.Sum256(arm)
+	amdSum := sha256.Sum256(amd)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/arm.dylib":
+			_, _ = w.Write(arm)
+		case "/amd.dylib":
+			_, _ = w.Write(amd)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	root := t.TempDir()
+	manifest := writeManifest(t, root, map[string]fileEntry{
+		"darwin-arm64": {Name: "libmpv.dylib", URL: server.URL + "/arm.dylib", SHA256: hex.EncodeToString(armSum[:])},
+		"darwin-amd64": {Name: "libmpv.dylib", URL: server.URL + "/amd.dylib", SHA256: hex.EncodeToString(amdSum[:])},
+	})
+	cache := filepath.Join(root, "cache")
+	if err := fetch(options{
+		platform:  "darwin/universal",
+		root:      root,
+		manifest:  manifest,
+		cacheRoot: cache,
+		client:    server.Client(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "resources", "darwin-arm64", "libmpv.dylib")); err == nil {
+		t.Fatal("darwin fetch must not stage libmpv into resources; mygo build installs the plugin library itself")
+	}
+	gotArm, err := os.ReadFile(filepath.Join(cache, "libmpv", "libmpv-darwin-arm64.dylib"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotAmd, err := os.ReadFile(filepath.Join(cache, "libmpv", "libmpv-darwin-amd64.dylib"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(gotArm) != string(arm) || string(gotAmd) != string(amd) {
+		t.Fatalf("cached darwin libraries = %q %q", gotArm, gotAmd)
+	}
+}
+
 func TestFetchRejectsSHA256Mismatch(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("wrong-bytes"))

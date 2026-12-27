@@ -203,7 +203,19 @@ build_darwin() {
   echo "==> 构建 darwin/universal"
   bash "$ROOT/scripts/fetch-libmpv.sh" darwin/universal
   if [[ "${JSTV_SKIP_LIBMPV_FETCH:-}" != 1 ]]; then
-    OWNED_RESOURCE_DIRS+=("$ROOT/resources/darwin-arm64" "$ROOT/resources/darwin-amd64")
+    # mygo build downloads the plugin libmpv and lipos the universal dylib.
+    # A same-named file under resources/darwin-* would collide with that copy.
+    local arch dir
+    for arch in arm64 amd64; do
+      dir="$ROOT/resources/darwin-$arch"
+      if [[ -f "$dir/libmpv.dylib" ]]; then
+        if [[ "$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" != 1 ]]; then
+          echo "resources/darwin-$arch contains libmpv.dylib plus other files; refusing to package a duplicate native library" >&2
+          return 1
+        fi
+        rm -rf -- "$dir"
+      fi
+    done
   fi
   build_root="$(mktemp -d "$OUT/.jstv-build.XXXXXX")"
   if [[ "$WITH_NODE" -eq 1 ]]; then
@@ -236,6 +248,10 @@ build_darwin() {
       bundled_mpv="$(find "$app_dir" -name 'libmpv.dylib' -print -quit)"
     fi
     [[ -n "$bundled_mpv" ]] || { echo "macOS 包缺少可替换的 libmpv.dylib" >&2; return 1; }
+    if command -v lipo >/dev/null 2>&1; then
+      lipo "$bundled_mpv" -verify_arch arm64
+      lipo "$bundled_mpv" -verify_arch x86_64
+    fi
   fi
   if [[ "$WITH_NODE" -eq 1 ]]; then
     local arm_node="$app_dir/Contents/Resources/node/arm64/bin/node"

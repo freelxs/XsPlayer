@@ -78,10 +78,10 @@ func fetch(opts options) error {
 	}
 	switch opts.platform {
 	case "darwin/universal", "darwin":
-		if err := fetchPlatform(opts, manifest, "darwin-arm64", filepath.Join(opts.root, "resources", "darwin-arm64", "libmpv.dylib"), cache); err != nil {
+		if err := fetchPlatform(opts, manifest, "darwin-arm64", filepath.Join(cache, "libmpv-darwin-arm64.dylib"), cache); err != nil {
 			return err
 		}
-		return fetchPlatform(opts, manifest, "darwin-amd64", filepath.Join(opts.root, "resources", "darwin-amd64", "libmpv.dylib"), cache)
+		return fetchPlatform(opts, manifest, "darwin-amd64", filepath.Join(cache, "libmpv-darwin-amd64.dylib"), cache)
 	case "windows/amd64", "windows":
 		return fetchPlatform(opts, manifest, "windows-amd64", filepath.Join(cache, "mpv-2.dll"), cache)
 	case "linux/amd64", "linux":
