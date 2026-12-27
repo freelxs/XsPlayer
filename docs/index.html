@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="XsPlayer（空播）是跨平台桌面播放器外壳，支持 macOS、Windows、Linux、网页模式与 Docker。不内置任何影视资源或默认源。">
+  <meta name="theme-color" content="#141414">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="XsPlayer · 空播">
+  <meta property="og:description" content="跨平台播放器外壳。订阅由你自己配置，片源不随应用分发。">
+  <meta property="og:url" content="https://freelxs.github.io/XsPlayer/">
+  <meta property="og:image" content="https://freelxs.github.io/XsPlayer/screenshots/home-placeholder.png">
+  <title>XsPlayer · 空播</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" width="34" height="34" alt="">
+        <span>XsPlayer <em>空播</em></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="打开导航">☰</button>
+      <nav class="nav-links" id="site-menu">
+        <a href="#features">功能</a>
+        <a href="#screens">界面</a>
+        <a href="#download">下载</a>
+        <a href="#download" data-open-tab="docker">Docker / 说明</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-line" href="https://github.com/freelxs/XsPlayer" rel="noopener">GitHub</a>
+        <a class="btn btn-red" href="#download">下载 <span data-version>v0.7.4</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <div class="kicker">当前版本 <span data-version>v0.7.4</span> · MITNC-1.0</div>
+          <h1>自己的片单，<span>自己的播放器。</span></h1>
+          <p class="lead">XsPlayer（空播）是用 Go 与 MyGo 写的跨平台播放器外壳。它加载你自己提供的订阅，浏览、搜索并播放返回的媒体地址。应用不内置任何影视资源、插件或默认源。</p>
+          <div class="pills" aria-label="支持平台">
+            <span class="pill">macOS 12+</span>
+            <span class="pill">Windows 10/11 x64</span>
+            <span class="pill">Linux x64</span>
+            <span class="pill">网页模式</span>
+            <span class="pill">Docker</span>
+          </div>
+          <div class="hero-cta">
+            <a class="btn btn-red" href="#download">获取安装包</a>
+            <a class="btn btn-ghost" href="https://github.com/freelxs/XsPlayer" rel="noopener">查看源码</a>
+          </div>
+        </div>
+        <aside class="hero-card">
+          <img src="screenshots/home-placeholder.png" width="1280" height="820" alt="使用中性占位数据的 XsPlayer 首页">
+          <p>界面截图来自本仓库网页模式的本地构建，目录和海报全部使用中性占位数据。</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>为自备片源准备的播放外壳</h2>
+            <p>功能描述均来自当前仓库 README、更新日志与源码。没有订阅时，首页只提示下一步，不会带上任何默认源。</p>
+          </div>
+        </div>
+        <div class="features">
+          <article class="card">
+            <div class="icon">端</div>
+            <h3>桌面、网页与 Docker</h3>
+            <p>同一套界面覆盖 macOS、Windows、Linux 桌面客户端。加上 <code>--web</code> 或 Docker 后，可在浏览器里登录使用；网页镜像自带 Node.js 24 与 ffmpeg。</p>
+          </article>
+          <article class="card">
+            <div class="icon">播</div>
+            <h3>Artplayer 与外部播放器</h3>
+            <p>默认内置双栏播放：左侧 16:9 画面，右侧选集。网页模式用 HTML5 与 hls.js。也可联动 mpv、PotPlayer、IINA、SenPlayer 或自定义播放器。</p>
+          </article>
+          <article class="card">
+            <div class="icon">快</div>
+            <h3>首页磁盘快照</h3>
+            <p>每个订阅、每个站点的首页会写入应用数据目录。冷启动先显示上次保存的首页，再后台刷新；刷新失败时保留快照，不会把页面清空。</p>
+          </article>
+          <article class="card">
+            <div class="icon">恢</div>
+            <h3>播放失败恢复</h3>
+            <p>备用地址和线路都失败后，可重试或换线路。桌面端还能直接用本机已安装的外部播放器打开当前项。直链出现 401/403/410 或过期信号时，同一集会重新解析一次。</p>
+          </article>
+          <article class="card">
+            <div class="icon">订</div>
+            <h3>多订阅与检索</h3>
+            <p>支持 JS 插件、M3U/TXT/TVBox 直播、TVBox 点播和 Kazumi 规则。可添加、重命名、切换多个订阅；支持单站或全站搜索，近期失败站点会后置。</p>
+          </article>
+          <article class="card">
+            <div class="icon">续</div>
+            <h3>连播、收藏与续播</h3>
+            <p>同一线路可自动连播后续剧集，并记住上次看到的集数。节目和直播频道可收藏；内置与网页播放器会保存播放位置。设置里可配置片头片尾跳过。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>界面预览</h2>
+            <p>以下截图全部来自 <code>docs/screenshots/</code>，使用示例站点、示例条目和纯色占位图，不含真实影视海报、片名或源地址。点击可放大。</p>
+          </div>
+        </div>
+        <div class="shots">
+          <button class="shot" type="button" data-shot="screenshots/empty-state.png" data-alt="未添加订阅时的空状态：提示到设置中添加自己的订阅。">
+            <img src="screenshots/empty-state.png" width="1280" height="820" alt="未添加订阅时的空状态">
+            <span class="cap"><strong>空状态</strong>还没有订阅时，首页提示到设置里添加你自己的地址。</span>
+          </button>
+          <button class="shot" type="button" data-shot="screenshots/home-placeholder.png" data-alt="使用占位数据的首页：示例分类与示例条目。">
+            <img src="screenshots/home-placeholder.png" width="1280" height="820" alt="使用占位数据的首页">
+            <span class="cap"><strong>占位首页</strong>分类浏览与海报网格，数据全部是中性示例条目。</span>
+          </button>
+          <button class="shot" type="button" data-shot="screenshots/settings-subs.png" data-alt="设置中的订阅页：可添加 JS 插件、直播、TVBox 或 Kazumi 规则。">
+            <img src="screenshots/settings-subs.png" width="1280" height="820" alt="设置中的订阅页">
+            <span class="cap"><strong>订阅设置</strong>在设置里添加、识别并管理你自己的订阅地址。</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>按平台下载</h2>
+            <p>安装包来自 GitHub Releases。页面会尝试读取最新版本；请求失败或限流时，回退到当前已知版本 v0.7.4。</p>
+          </div>
+        </div>
+        <p class="release-status" data-release-status>正在读取最新发布信息…</p>
+        <div class="tabs" role="tablist" aria-label="下载平台">
+          <button class="tab" type="button" role="tab" data-tab="macos" aria-selected="true">macOS</button>
+          <button class="tab" type="button" role="tab" data-tab="windows" aria-selected="false">Windows</button>
+          <button class="tab" type="button" role="tab" data-tab="linux" aria-selected="false">Linux</button>
+          <button class="tab" type="button" role="tab" data-tab="docker" aria-selected="false">Docker</button>
+        </div>
+
+        <div class="panel is-active" data-panel="macos" role="tabpanel">
+          <div class="dl-grid">
+            <div>
+              <h3>macOS 12+ · Apple Silicon / Intel 通用包</h3>
+              <p class="note">当前仓库未配置 Developer ID 代码签名或公证。首次打开请右键 → 打开，或去掉隔离属性。</p>
+              <ul class="file-list">
+                <li><a data-asset="macos-dmg" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-macos-universal.dmg"><span data-asset-name>XsPlayer-0.7.4-macos-universal.dmg</span><small>推荐 DMG</small></a></li>
+                <li><a data-asset="macos-zip" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-macos-universal.zip"><span data-asset-name>XsPlayer-0.7.4-macos-universal.zip</span><small>ZIP</small></a></li>
+                <li><a data-asset="macos-node-dmg" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-macos-universal-with-node.dmg"><span data-asset-name>XsPlayer-0.7.4-macos-universal-with-node.dmg</span><small>内置 Node</small></a></li>
+                <li><a data-asset="macos-node-zip" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-macos-universal-with-node.zip"><span data-asset-name>XsPlayer-0.7.4-macos-universal-with-node.zip</span><small>内置 Node ZIP</small></a></li>
+              </ul>
+            </div>
+            <div>
+              <div class="copy-row">
+                <h3>Gatekeeper 解锁</h3>
+                <button class="copy-btn" type="button" data-copy="cmd-xattr">复制</button>
+              </div>
+              <pre id="cmd-xattr">xattr -dr com.apple.quarantine "/Applications/XsPlayer.app"</pre>
+              <p class="note">精简包的 JS 插件需要本机 Node.js 18+。原生直播不需要 Node。推荐安装 mpv，或使用 IINA / SenPlayer。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="windows" role="tabpanel">
+          <div class="dl-grid">
+            <div>
+              <h3>Windows 10/11 x64</h3>
+              <p class="note">需要 WebView2，Windows 11 自带。SmartScreen 若弹出提示，选“更多信息 → 仍要运行”。</p>
+              <ul class="file-list">
+                <li><a data-asset="windows-setup" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-windows-amd64-setup.exe"><span data-asset-name>XsPlayer-0.7.4-windows-amd64-setup.exe</span><small>安装包</small></a></li>
+                <li><a data-asset="windows-zip" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-windows-amd64.zip"><span data-asset-name>XsPlayer-0.7.4-windows-amd64.zip</span><small>免安装</small></a></li>
+                <li><a data-asset="windows-node-setup" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-windows-amd64-with-node-setup.exe"><span data-asset-name>XsPlayer-0.7.4-windows-amd64-with-node-setup.exe</span><small>内置 Node 安装包</small></a></li>
+                <li><a data-asset="windows-node-zip" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-windows-amd64-with-node.zip"><span data-asset-name>XsPlayer-0.7.4-windows-amd64-with-node.zip</span><small>内置 Node ZIP</small></a></li>
+              </ul>
+            </div>
+            <div>
+              <h3>安装提示</h3>
+              <p class="note">推荐安装 mpv，例如 <code>scoop install mpv</code>，或把 mpv 放进 PATH。也可在设置中选择 PotPlayer。</p>
+              <p class="note">下载后可用同一 Release 中的 SHA256SUMS 核对文件完整性。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="linux" role="tabpanel">
+          <div class="dl-grid">
+            <div>
+              <h3>Linux x64</h3>
+              <p class="note">需要 GTK 3 和 WebKitGTK 4.1。用内置播放器看 HLS 时，还需 GStreamer 插件 <code>gstreamer1.0-plugins-good</code>、<code>gstreamer1.0-plugins-bad</code>、<code>gstreamer1.0-libav</code>。Debian 包已把这三项列为依赖。</p>
+              <ul class="file-list">
+                <li><a data-asset="linux-deb" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/xsplayer_0.7.4_amd64.deb"><span data-asset-name>xsplayer_0.7.4_amd64.deb</span><small>Ubuntu / Debian</small></a></li>
+                <li><a data-asset="linux-rpm" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/xsplayer-0.7.4-1.x86_64.rpm"><span data-asset-name>xsplayer-0.7.4-1.x86_64.rpm</span><small>RPM</small></a></li>
+                <li><a data-asset="linux-tar" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/xsplayer-0.7.4-linux-amd64.tar.gz"><span data-asset-name>xsplayer-0.7.4-linux-amd64.tar.gz</span><small>其他 Linux</small></a></li>
+              </ul>
+            </div>
+            <div>
+              <div class="copy-row">
+                <h3>Debian / Ubuntu 安装</h3>
+                <button class="copy-btn" type="button" data-copy="cmd-deb">复制</button>
+              </div>
+              <pre id="cmd-deb" data-deb-cmd>sudo apt install ./xsplayer_0.7.4_amd64.deb</pre>
+              <p class="note">Fedora 对应包名是 <code>gstreamer1-plugins-good</code>、<code>gstreamer1-plugins-bad-free</code> 和 <code>gstreamer1-libav</code>。推荐 <code>sudo apt install mpv</code>。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="docker" role="tabpanel">
+          <div class="dl-grid">
+            <div>
+              <h3>网页模式 · Docker Compose</h3>
+              <p class="note">镜像只提供网页模式，不包含桌面窗口。未登录时，页面、接口和播放地址都会被拒绝。密码不要提交进 git。</p>
+              <div class="copy-row">
+                <h3>启动命令</h3>
+                <button class="copy-btn" type="button" data-copy="cmd-docker">复制</button>
+              </div>
+              <pre id="cmd-docker">export JSTV_WEB_USER=admin
+export JSTV_WEB_PASSWORD='replace-with-your-own-password'
+docker compose up -d --build</pre>
+              <p class="note">浏览器打开 <code>http://127.0.0.1:8080</code>，登录后在设置里添加订阅。数据在 compose 的 <code>jstv-data</code> 卷中。</p>
+            </div>
+            <div>
+              <h3>环境变量</h3>
+              <p class="note"><code>JSTV_WEB_USER</code> 默认 admin；<code>JSTV_WEB_PASSWORD</code> 初次创建时必填，长度 8–72 字节；<code>JSTV_WEB_PORT</code> 默认 8080。前面有 HTTPS 反代时再设 <code>JSTV_WEB_SECURE=1</code>。</p>
+              <p><a class="btn btn-line" href="https://github.com/freelxs/XsPlayer/blob/main/README.md#网页部署" rel="noopener">阅读完整网页部署说明</a></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="copy-row" style="margin-top:22px">
+          <h3>校验安装包</h3>
+          <button class="copy-btn" type="button" data-copy="cmd-sha">复制</button>
+        </div>
+        <p class="release-status">从同一 Release 下载 <a data-asset="checksums" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/SHA256SUMS">SHA256SUMS</a> 后执行：</p>
+        <pre id="cmd-sha"># macOS
+shasum -a 256 -c SHA256SUMS
+# Linux
+sha256sum -c SHA256SUMS</pre>
+        <p class="note">全部历史版本见 <a href="https://github.com/freelxs/XsPlayer/releases" rel="noopener">GitHub Releases</a>。</p>
+      </div>
+    </section>
+
+    <section id="usage">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>开始使用</h2>
+            <p>第一次打开时，应用里不会出现任何内置订阅。片源、插件和直播列表都由你自己配置。</p>
+          </div>
+        </div>
+        <div class="usage-grid">
+          <article class="card usage">
+            <h3>第一次使用</h3>
+            <ol>
+              <li>打开 App。还没有订阅时，到「设置 → 订阅」添加你自己的地址。</li>
+              <li>选择类型：JS 插件、M3U/TXT/TVBox 直播、TVBox 点播，或 Kazumi 规则。</li>
+              <li>首次加载或脚本变化时，确认 SHA-256 清单后再运行。</li>
+              <li>内置播放失败时，可在恢复面板重试、换线路，或临时改用已安装的外部播放器。</li>
+            </ol>
+          </article>
+          <article class="card usage">
+            <h3>运行依赖</h3>
+            <p>桌面端：macOS 12+、Windows 10/11 x64、Linux x64。CatPaw 插件需要 Node.js 18+；TVBox 的 <code>.js</code> 站点优先用内置 QuickJS。可选 with-node 包自带 Node.js 24.21.0。</p>
+            <p>网页模式只播放浏览器能解码的 HLS / MP4。需要外部播放器的封装，请改用桌面客户端。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="legal">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>说明、免责与协议</h2>
+            <p>请在使用前阅读。许可证只覆盖本仓库代码，第三方插件及其内容不在本项目范围内。</p>
+          </div>
+        </div>
+        <div class="legal-grid">
+          <article class="card legal">
+            <h3>免责声明</h3>
+            <p>本项目只是一个通用的播放器外壳，不包含、不提供、不推荐任何内容、插件或源地址，与任何内容提供方无关。</p>
+            <p>插件和源地址完全由用户自行提供。请只使用你有权使用的内容，并遵守你所在地区的法律法规。因使用本项目或第三方插件产生的任何后果，由使用者自行承担，维护者不承担任何责任。</p>
+          </article>
+          <article class="card legal">
+            <h3>开源协议</h3>
+            <p>本项目以 MIT + NO CLAUDE 许可证（MITNC-1.0）开源。Copyright (c) 2026 freelxs。</p>
+            <p>完整条款见仓库中的 <a href="https://github.com/freelxs/XsPlayer/blob/main/LICENSE" rel="noopener">LICENSE</a>。第三方组件仍保留其原有许可证声明。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>XsPlayer（空播） · Copyright (c) 2026 freelxs · MITNC-1.0</div>
+      <div>
+        <a href="https://github.com/freelxs/XsPlayer" rel="noopener">GitHub</a>
+        ·
+        <a href="llms.txt">llms.txt</a>
+        ·
+        <a href="https://github.com/freelxs/XsPlayer/blob/main/README.md" rel="noopener">README</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox">
+    <button class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img alt="">
+    <p></p>
+  </dialog>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

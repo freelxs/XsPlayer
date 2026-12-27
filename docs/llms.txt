@@ -1,0 +1,64 @@
+# XsPlayer（空播）
+
+> 跨平台桌面播放器外壳（macOS / Windows / Linux），另提供网页模式与 Docker 部署。加载用户自己提供的订阅，浏览、搜索并播放插件或配置返回的媒体地址。不内置任何影视资源、插件或默认源。
+
+官网：https://freelxs.github.io/XsPlayer/
+源码：https://github.com/freelxs/XsPlayer
+当前版本：v0.7.4（以 GitHub Releases 为准）
+许可证：MIT + NO CLAUDE License（MITNC-1.0）
+版权：Copyright (c) 2026 freelxs
+
+## 它做什么
+
+- 桌面客户端：Go + MyGo，覆盖 macOS 12+、Windows 10/11 x64、Linux x64
+- 网页模式：同一程序加 `--web` 或 `JSTV_MODE=web`，需登录；Docker 镜像只提供网页模式
+- 订阅类型：CatPaw / CatVod 风格 JS 插件、M3U/TXT/TVBox 直播、TVBox 点播 JSON、Kazumi 规则
+- 播放：默认内置 Artplayer 双栏布局；可联动 mpv、PotPlayer、IINA、SenPlayer、自定义播放器；网页模式使用 HTML5 video + hls.js
+- 首页磁盘快照：冷启动先显示上次保存的首页，再后台刷新
+- 播放失败恢复：重试、换线路；桌面端可用本机已安装的外部播放器打开当前项；直链 401/403/410 或过期时同一集重新解析一次
+
+## 下载
+
+在 GitHub Releases 获取对应平台安装包：
+
+- macOS：`XsPlayer-<版本>-macos-universal.dmg` 或 `.zip`；可选 `*-with-node.dmg` / `.zip`
+- Windows：`XsPlayer-<版本>-windows-amd64-setup.exe` 或 `.zip`；可选 with-node 包
+- Ubuntu / Debian：`xsplayer_<版本>_amd64.deb`
+- 其他 Linux：`xsplayer-<版本>-linux-amd64.tar.gz`；发布页另有 RPM
+- 校验：同一 Release 中的 `SHA256SUMS`
+
+macOS 未配置 Developer ID 签名或公证。首次打开可右键 → 打开，或执行：
+
+```
+xattr -dr com.apple.quarantine "/Applications/XsPlayer.app"
+```
+
+Windows 可能出现 SmartScreen 提示，选“更多信息 → 仍要运行”。
+
+Docker（仓库根目录，密码不要提交进 git）：
+
+```
+export JSTV_WEB_USER=admin
+export JSTV_WEB_PASSWORD='replace-with-your-own-password'
+docker compose up -d --build
+```
+
+浏览器打开 http://127.0.0.1:8080 ，登录后在设置里添加自己的订阅。
+
+## 使用要点
+
+1. 打开应用。没有订阅时，到「设置 → 订阅」添加自己的地址。
+2. 本应用不包含、不提供、不推荐任何内容、插件或源地址。
+3. 精简桌面包的 JS 插件需要本机 Node.js 18+；可选 with-node 包自带 Node。原生直播不需要 Node。
+4. 网页模式只播放浏览器能解码的 HLS / MP4。
+
+## 免责声明
+
+XsPlayer 只是通用播放器外壳。插件和源地址完全由用户自行提供。请只使用你有权使用的内容，并遵守所在地区的法律法规。因使用本项目或第三方插件产生的后果由使用者自行承担。
+
+## 文档
+
+- README：https://github.com/freelxs/XsPlayer/blob/main/README.md
+- 协议：https://github.com/freelxs/XsPlayer/blob/main/docs/PROTOCOL.md
+- 安全说明：https://github.com/freelxs/XsPlayer/blob/main/docs/SECURITY.md
+- 许可证全文：https://github.com/freelxs/XsPlayer/blob/main/LICENSE
