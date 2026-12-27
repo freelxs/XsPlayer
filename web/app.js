@@ -1000,6 +1000,7 @@ async function openSettings(tab = 'subs') {
   $('#sHistoryEnabled').checked = !s.disableHistory;
   $('#sAdBlock').checked = !s.disableAdBlock;
   $('#sHlsAdFilter').checked = !s.disableHlsAdFilter;
+  $('#sNetworkAcceleration').checked = !s.disableNetworkAcceleration;
   editSub(null); renderSubList(); setTab(tab);
   if (!$('#settings').open) $('#settings').showModal();
 }
@@ -1019,7 +1020,7 @@ $('#prefs').addEventListener('submit', async (e) => {
     const oldAllowLANMedia = !!st.settings?.allowLanMedia;
     const nextAllowLAN = $('#sAllowLan').checked;
     if (!oldAllowLAN && nextAllowLAN && !(await confirmLAN())) return;
-    await call('SaveSettings', { nodePath: $('#sNode').value.trim(), player: $('#sPlayer').value, customPlayer: $('#sCustomPlayer').value.trim(), customArgs: $('#sCustomArgs').value.trim(), skipIntro: parseInt($('#sSkipIntro').value, 10) || 0, skipOutro: parseInt($('#sSkipOutro').value, 10) || 0, strictMd5: $('#sStrict').checked, disableContinuous: !$('#sContinuous').checked, bridgeTemplate: $('#sBridge').value.trim(), bangumiToken: $('#sBangumiToken').value.trim(), allowLan: $('#sAllowLan').checked, allowLanMedia: $('#sAllowLanMedia').checked, inheritProxyEnv: $('#sInheritProxyEnv').checked, inheritNodeEnv: $('#sInheritNodeEnv').checked, persistLogs: $('#sPersistLogs').checked, disableHistory: !$('#sHistoryEnabled').checked, disableAdBlock: !$('#sAdBlock').checked, disableHlsAdFilter: !$('#sHlsAdFilter').checked });
+    await call('SaveSettings', { nodePath: $('#sNode').value.trim(), player: $('#sPlayer').value, customPlayer: $('#sCustomPlayer').value.trim(), customArgs: $('#sCustomArgs').value.trim(), skipIntro: parseInt($('#sSkipIntro').value, 10) || 0, skipOutro: parseInt($('#sSkipOutro').value, 10) || 0, strictMd5: $('#sStrict').checked, disableContinuous: !$('#sContinuous').checked, bridgeTemplate: $('#sBridge').value.trim(), bangumiToken: $('#sBangumiToken').value.trim(), allowLan: $('#sAllowLan').checked, allowLanMedia: $('#sAllowLanMedia').checked, inheritProxyEnv: $('#sInheritProxyEnv').checked, inheritNodeEnv: $('#sInheritNodeEnv').checked, persistLogs: $('#sPersistLogs').checked, disableHistory: !$('#sHistoryEnabled').checked, disableAdBlock: !$('#sAdBlock').checked, disableHlsAdFilter: !$('#sHlsAdFilter').checked, disableNetworkAcceleration: !$('#sNetworkAcceleration').checked });
     st.settings = await call('GetSettings');
     toast('设置已保存');
     if ((oldAllowLAN !== nextAllowLAN || oldAllowLANMedia !== !!st.settings.allowLanMedia) && st.settings.active) {

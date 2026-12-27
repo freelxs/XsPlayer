@@ -117,6 +117,7 @@
     <label class="check"><input type="checkbox" id="sHistoryEnabled"> 记录观看历史与播放进度（关闭后暂停写入新历史，已保存的记录保留）</label>
     <label class="check"><input type="checkbox" id="sAdBlock"> 广告与追踪拦截：拦截嗅探页和第三方播放页中的广告/追踪脚本与弹窗（默认开启）</label>
     <label class="check"><input type="checkbox" id="sHlsAdFilter"> HLS 广告切片过滤：自动剔除 m3u8 中的常见广告片段与插播段（默认开启）</label>
+    <label class="check"><input type="checkbox" id="sNetworkAcceleration"> 点播网络加速：对大文件分片并发拉取并预取后续 HLS 切片（默认开启；直播始终关闭）</label>
     <p class="hint small">隐私说明：本应用本身零遥测、不收集使用数据；播放时上游视频源、订阅地址以及手动检查更新时的 GitHub 仍可能看到你的网络请求。</p>
     <div class="field"><button type="button" class="btn" id="probeNodePermissions">检测 Node 权限标志</button><p id="nodePermissionResult" class="hint small">检测仅查看当前 Node 的帮助信息，不启用权限限制，也不是安全沙箱。</p></div>
     <div class="actions"><button class="primary" id="sSave">保存</button></div>

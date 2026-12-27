@@ -65,6 +65,7 @@ func (p *Player) SaveSettings(s Settings) error {
 	p.startBridge(s.BridgeTemplate)
 	if p.proxy != nil {
 		p.proxy.SetHLSAdFilter(!s.DisableHLSAdFilter)
+		p.proxy.SetNetworkAcceleration(!s.DisableNetworkAcceleration)
 	}
 	// The plugin server binds its listen address at start; rebind on toggle.
 	if (oldLAN != s.AllowLAN || oldLANMedia != s.AllowLANMedia) && s.Active != "" {

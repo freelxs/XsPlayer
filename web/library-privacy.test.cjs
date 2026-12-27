@@ -13,6 +13,7 @@ test('library view and privacy controls are wired in HTML and JS', () => {
   assert.match(html, /id="sHistoryEnabled"/);
   assert.match(html, /id="sAdBlock"/);
   assert.match(html, /id="sHlsAdFilter"/);
+  assert.match(html, /id="sNetworkAcceleration"/);
 
   for (const method of ['ListHistory', 'RemoveHistory', 'ClearHistory', 'SetWatched', 'ExportLibrary', 'ImportLibrary']) {
     assert.ok(js.includes(`call('${method}'`), `missing RPC call ${method}`);
@@ -20,4 +21,5 @@ test('library view and privacy controls are wired in HTML and JS', () => {
   assert.ok(js.includes("disableHistory: !$('#sHistoryEnabled').checked"));
   assert.ok(js.includes("disableAdBlock: !$('#sAdBlock').checked"));
   assert.ok(js.includes("disableHlsAdFilter: !$('#sHlsAdFilter').checked"));
+  assert.ok(js.includes("disableNetworkAcceleration: !$('#sNetworkAcceleration').checked"));
 });

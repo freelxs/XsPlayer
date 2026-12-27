@@ -42,7 +42,7 @@ func (s *webServer) serveMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusForbidden {
+	if resp.StatusCode == http.StatusNotFound {
 		http.Error(w, "播放地址已失效，请重新点播", resp.StatusCode)
 		return
 	}

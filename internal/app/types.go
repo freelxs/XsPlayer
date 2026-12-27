@@ -59,6 +59,9 @@ type Settings struct {
 	DisableAdBlock bool `json:"disableAdBlock"`
 	// DisableHLSAdFilter turns off built-in HLS ad-segment filtering in the media proxy.
 	DisableHLSAdFilter bool `json:"disableHlsAdFilter"`
+	// DisableNetworkAcceleration turns off VOD loopback acceleration in the
+	// media proxy. Live streams stay unaccelerated even when this is false.
+	DisableNetworkAcceleration bool `json:"disableNetworkAcceleration"`
 	// BangumiToken is an optional personal Bangumi Access Token stored only in
 	// the user's private settings.json and sent exclusively to Bangumi APIs.
 	BangumiToken string `json:"bangumiToken,omitempty"`

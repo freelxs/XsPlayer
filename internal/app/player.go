@@ -29,6 +29,7 @@ func newConfiguredPlayer(dir string, assets fs.FS) *Player {
 	p.startBridge(p.settings.BridgeTemplate)
 	if p.proxy != nil {
 		p.proxy.SetHLSAdFilter(!p.settings.DisableHLSAdFilter)
+		p.proxy.SetNetworkAcceleration(!p.settings.DisableNetworkAcceleration)
 	}
 	if p.settings.Player == "" {
 		p.settings.Player = externalplayer.DefaultPlayer()

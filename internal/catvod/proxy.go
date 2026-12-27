@@ -38,6 +38,10 @@ type HeaderProxy struct {
 	playlistRewrite func(host string, body []byte) []byte
 	dialRewrite     func(addr string) string
 	hlsAdFilter     bool
+	networkAccel    bool
+	meter           downloadMeter
+	accelMu         sync.Mutex
+	accelSessions   map[string]*accelSession
 }
 
 type proxyResource struct {
@@ -256,6 +260,9 @@ func (p *HeaderProxy) newSessionAt(generation *uint64) string {
 	}
 	session := hex.EncodeToString(b[:])
 	p.sessions[session] = now.Add(proxyResourceTTL)
+	p.mu.Unlock()
+	p.cancelOtherAccel(session)
+	p.mu.Lock()
 	return session
 }
 
@@ -331,6 +338,7 @@ func (p *HeaderProxy) Reset() {
 	p.sessions = map[string]time.Time{}
 	p.resourceKeys = nil
 	p.mu.Unlock()
+	p.cancelAllAccel()
 }
 
 func (p *HeaderProxy) resource(id string) (proxyResource, bool) {
@@ -463,40 +471,12 @@ func (p *HeaderProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		req.Header.Set("Range", rg)
 	}
 	c, rewrite, dialRewrite, hlsAdFilter := p.upstream()
-	if c == nil {
-		c = http.DefaultClient
-	}
-	client := *c
 	initial := *tu
-	allowedLoopback := AllowedLoopbackAddr(&initial)
-	if client.Transport == nil {
-		tr := http.DefaultTransport.(*http.Transport).Clone()
-		if !resource.AllowLAN {
-			tr.Proxy = nil
-		}
-		tr.DialContext = RestrictedDialContext(resource.AllowLAN, allowedLoopback, dialRewrite)
-		client.Transport = tr
-	} else if baseTr, ok := client.Transport.(*http.Transport); ok {
-		tr := baseTr.Clone()
-		if !resource.AllowLAN {
-			tr.Proxy = nil
-		}
-		tr.DialContext = RestrictedDialContext(resource.AllowLAN, allowedLoopback, dialRewrite)
-		client.Transport = tr
-	}
-	previousCheck := c.CheckRedirect
-	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
-		if previousCheck != nil {
-			if err := previousCheck(next, via); err != nil {
-				return err
-			}
-		} else if len(via) >= 10 {
-			return http.ErrUseLastResponse
-		}
-		if !resource.AllowLAN && !sameOrigin(&initial, next.URL) && restrictedNetworkURL(next.URL.String()) {
-			return fmt.Errorf("redirect to local/LAN address blocked")
-		}
-		return nil
+	client := p.mediaHTTPClient(c, resource, &initial, dialRewrite)
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	if p.accelAllowed(resource) && !looksM3U8 && r.Method == http.MethodGet && p.servePrefetched(w, r, parts[0], resource) {
+		p.schedulePrefetch(parts[0], resource)
+		return
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -504,7 +484,7 @@ func (p *HeaderProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	resp.Body = &meteredBody{resp.Body, &p.meter}
 	bodyReader := bufio.NewReader(resp.Body)
 	prefix, _ := bodyReader.Peek(64)
 	ct := resp.Header.Get("Content-Type")
@@ -548,6 +528,7 @@ func (p *HeaderProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "playlist references a local/LAN resource without authorization", http.StatusForbidden)
 				return
 			}
+			p.indexVODPlaylist(resource, body)
 			w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 			w.Write(body)
 			return
@@ -556,13 +537,20 @@ func (p *HeaderProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write(body)
 		return
 	}
-	for _, k := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"} {
-		if v := resp.Header.Get(k); v != "" {
-			w.Header().Set(k, v)
-		}
+	if passthroughStatus(resp.StatusCode) || !p.accelAllowed(resource) || looksM3U8 || r.Method != http.MethodGet {
+		copyProxyMediaHeaders(w.Header(), resp.Header)
+		w.WriteHeader(resp.StatusCode)
+		io.Copy(w, bodyReader)
+		return
 	}
+	if p.serveAcceleratedRange(w, r, resp, bodyReader, resource, client, target, h) {
+		p.schedulePrefetch(parts[0], resource)
+		return
+	}
+	copyProxyMediaHeaders(w.Header(), resp.Header)
 	w.WriteHeader(resp.StatusCode)
 	io.Copy(w, bodyReader)
+	p.schedulePrefetch(parts[0], resource)
 }
 
 // serveFLVAsMP4 remuxes an HTTP-FLV response into fragmented MP4 so the

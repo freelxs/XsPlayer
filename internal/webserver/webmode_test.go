@@ -400,3 +400,90 @@ func testPublicMediaPath(base, wrapped string) (string, bool) {
 	rest, ok := strings.CutPrefix(wrapped, base+"/p/")
 	return "/media/p/" + rest, ok
 }
+
+func TestWebMediaPreservesRangeAndAuthStatus(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") != "bytes=2-5" {
+			http.Error(w, "expected range", http.StatusBadRequest)
+			return
+		}
+		switch r.URL.Path {
+		case "/clip.bin":
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Content-Range", "bytes 2-5/16")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write([]byte("cdef"))
+		case "/denied.bin":
+			http.Error(w, "upstream-denied", http.StatusForbidden)
+		case "/gone.bin":
+			http.Error(w, "upstream-gone", http.StatusGone)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	dir := t.TempDir()
+	auth, err := openAuth(dir, "admin", "test-password", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runtime := app.New(dir, os.DirFS("../.."), true)
+	defer runtime.Player.StopSource()
+	srv := httptest.NewServer(newWebHandler(runtime, auth, os.DirFS("../..")))
+	defer srv.Close()
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+	resp := jsonReq(t, client, srv.URL+"/api/login", `{"username":"admin","password":"test-password"}`)
+	resp.Body.Close()
+
+	wrap := func(path string) string {
+		t.Helper()
+		target := upstream.URL + path
+		if err := runtime.MediaProxy.Grant(target, nil, false); err != nil {
+			t.Fatal(err)
+		}
+		wrapped, err := runtime.MediaProxy.WrapGranted(target, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pub, ok := testPublicMediaPath(runtime.MediaProxy.BaseURL(), wrapped)
+		if !ok {
+			t.Fatal(wrapped)
+		}
+		return srv.URL + pub
+	}
+
+	req, _ := http.NewRequest(http.MethodGet, wrap("/clip.bin"), nil)
+	req.Header.Set("Range", "bytes=2-5")
+	resp, err = client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusPartialContent || string(body) != "cdef" || resp.Header.Get("Content-Range") != "bytes 2-5/16" {
+		t.Fatalf("range passthrough %d %q %q", resp.StatusCode, body, resp.Header.Get("Content-Range"))
+	}
+
+	for _, tc := range []struct {
+		path string
+		code int
+		want string
+	}{
+		{"/denied.bin", http.StatusForbidden, "upstream-denied"},
+		{"/gone.bin", http.StatusGone, "upstream-gone"},
+	} {
+		req, _ = http.NewRequest(http.MethodGet, wrap(tc.path), nil)
+		req.Header.Set("Range", "bytes=2-5")
+		resp, err = client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ = io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != tc.code || !strings.Contains(string(body), tc.want) {
+			t.Fatalf("%s status=%d body=%q", tc.path, resp.StatusCode, body)
+		}
+	}
+}
