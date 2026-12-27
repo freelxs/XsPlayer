@@ -272,7 +272,8 @@ func TestCustomPlayerLaunchesStub(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "args.txt")
 	script := filepath.Join(dir, "player")
-	body := "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + strings.ReplaceAll(out, "'", `'"'"'`) + "'\n"
+	quotedOut := strings.ReplaceAll(out, "'", `'"'"'`)
+	body := "#!/bin/sh\nprintf '%s\\n' \"$@\" > '" + quotedOut + ".tmp'\nmv '" + quotedOut + ".tmp' '" + quotedOut + "'\n"
 	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -291,12 +292,15 @@ func TestCustomPlayerLaunchesStub(t *testing.T) {
 	var got string
 	for {
 		b, err := os.ReadFile(out)
-		if err == nil {
+		if err == nil && len(b) > 0 {
 			got = string(b)
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatal(err)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Fatalf("stub output stayed empty")
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
