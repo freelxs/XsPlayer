@@ -60,7 +60,12 @@ const configPageFitJS = `(() => {
 // follow the same address rule, which is what the desktop client already did.
 func configPageWindowOptions(title string, req mygo.WindowOpenRequest) (inApp *mygo.WindowOptions, openExternal bool) {
 	if inAppNavigationURL(req.URL) {
-		return &mygo.WindowOptions{Title: title, Width: 1100, Height: 700}, false
+		return &mygo.WindowOptions{
+			Title:  title,
+			Width:  1100,
+			Height: 700,
+			Page:   mygo.PageOptions{ZoomControl: true},
+		}, false
 	}
 	return nil, externalNavigationURL(req.URL)
 }
@@ -84,7 +89,9 @@ func (p *Player) openWebPage(title, pageURL string) {
 	rules := p.activeContentRules()
 	mygo.RunOnMain(func() {
 		opts := mygo.WindowOptions{Title: title, Width: 1100, Height: 700}
-		if !local {
+		if local {
+			opts.Page = mygo.PageOptions{ZoomControl: true}
+		} else {
 			opts.Page = mygo.PageOptions{
 				Untrusted:    true,
 				Session:      mygo.NewEphemeralSession(),

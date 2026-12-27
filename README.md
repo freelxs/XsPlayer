@@ -37,7 +37,7 @@
 
 ## 运行依赖
 
-- macOS 12+（Apple Silicon / Intel 通用包）、Windows 10/11 x64（需要 WebView2，Windows 11 自带）、Linux x64（需要 GTK 3 和 WebKitGTK 4.1）。Linux 上用内置播放器看 HLS 时，WebKitGTK 还需要 GStreamer 解码插件：`gstreamer1.0-plugins-good`、`gstreamer1.0-plugins-bad`、`gstreamer1.0-libav`。Debian 包把这三项列为依赖。AC3 等专利编码另需 `gstreamer1.0-plugins-ugly`。Fedora 上对应包名是 `gstreamer1-plugins-good`、`gstreamer1-plugins-bad-free` 和 `gstreamer1-libav`。
+- macOS 13+（Apple Silicon / Intel 通用包）、Windows 10/11 x64（需要 WebView2，Windows 11 自带）、Linux x64（需要 GTK 4.14+ 和 WebKitGTK 6.0）。Linux 上用内置播放器看 HLS 时，WebKitGTK 还需要 GStreamer 解码插件：`gstreamer1.0-plugins-good`、`gstreamer1.0-plugins-bad`、`gstreamer1.0-libav`。Debian 包依赖 GTK 4.14+、WebKitGTK 6.0，并把这三项 GStreamer 插件列为依赖。AC3 等专利编码另需 `gstreamer1.0-plugins-ugly`。Fedora 上对应包名是 `gstreamer1-plugins-good`、`gstreamer1-plugins-bad-free` 和 `gstreamer1-libav`。
 - Node.js 18+（CatPaw 插件需要；TVBox 的 `.js` 站点优先用内置 QuickJS，失败时才需要 Node。原生直播不需要）。可用 `--with-node` 构建包内置 Node；选择顺序为设置中的显式路径、包内 Node、系统 Node。精简包仍要求系统 Node，也可在设置里填写路径。
 - 推荐安装 mpv：macOS `brew install mpv`，Windows `scoop install mpv`（或放进 PATH），Ubuntu `sudo apt install mpv`。macOS 也可用 [IINA](https://iina.io) 或 [SenPlayer](https://apps.apple.com/app/senplayer-media-player/id6443975850)。
 - 桌面端与网页模式默认均使用**内置播放器（内嵌双栏布局）**：视频完全嵌在主窗口内部，原生支持 macOS 窗口平铺（Tiling）、台前调度（Stage Manager）、分屏、多显示器与全屏，无需外部独立弹窗，也不会出现窗口无法置顶或与主界面脱节的问题。若偏好独立窗口或外部解码渲染，也可在「设置 → 播放」中选用外部播放器（macOS 推荐 IINA / SenPlayer / mpv，Windows 推荐 PotPlayer / mpv，Linux 推荐 mpv）。PotPlayer 会在 PATH、注册表（App Paths 和 PotPlayer 自己的 ProgramPath）、`Program Files` / `Program Files (x86)` 下的 `DAUM\PotPlayer` 等目录里查找 `PotPlayerMini64.exe` / `PotPlayerMini.exe`。SenPlayer 先看 `/Applications/SenPlayer.app` 和 `~/Applications/SenPlayer.app`，再按 bundle id `com.wuziqi.SenPlayer` 用 Spotlight 查找。找到后用 `open -b` 打开 `senplayer://x-callback-url/play?url=`，地址是本地代理 URL，请求头由代理加上。这个 scheme 只播放一个地址，所以不会把连播 M3U 交给 SenPlayer。
@@ -75,7 +75,7 @@ Windows 可能弹出 SmartScreen 提示，选“更多信息 → 仍要运行”
 
 ## 从源码构建
 
-需要 Go 1.27.3+（MyGo v0.8.1 要求；`go.mod` 与构建脚本的 `GOTOOLCHAIN=local` 使用这个版本）：
+需要 Go 1.27.3+（MyGo v1.0.0-beta.17 要求；`go.mod` 与构建脚本的 `GOTOOLCHAIN=local` 使用这个版本）。Linux 桌面构建与运行需要 GTK 4.14+ 和 WebKitGTK 6.0：
 
 ```sh
 go vet ./... && go test ./...

@@ -10,7 +10,7 @@
 
 ## 它做什么
 
-- 桌面客户端：Go + MyGo，覆盖 macOS 12+、Windows 10/11 x64、Linux x64
+- 桌面客户端：Go + MyGo，覆盖 macOS 13+、Windows 10/11 x64、Linux x64（GTK 4.14+ 与 WebKitGTK 6.0）
 - 网页模式：同一程序加 `--web` 或 `JSTV_MODE=web`，需登录；Docker 镜像只提供网页模式
 - 订阅类型：CatPaw / CatVod 风格 JS 插件、M3U/TXT/TVBox 直播、TVBox 点播 JSON、Kazumi 规则
 - 播放：默认内置 Artplayer 双栏布局；可联动 mpv、PotPlayer、IINA、SenPlayer、自定义播放器；网页模式使用 HTML5 video + hls.js

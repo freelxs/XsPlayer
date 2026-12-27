@@ -10,6 +10,7 @@
     "deltas": 0
   },
   "macos": {
+    "minimumSystemVersion": "13.0",
     "infoPlist": {
       "LSApplicationCategoryType": "public.app-category.entertainment",
       "NSAppTransportSecurity": {

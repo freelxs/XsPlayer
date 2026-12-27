@@ -47,7 +47,7 @@ func TestConfigPageWindowOpenKeepsTheExistingAddressRule(t *testing.T) {
 			URL:           "http://127.0.0.1:9/website/index.html?mode=edit#qr",
 			UserInitiated: userInitiated,
 		})
-		if external || inApp == nil || inApp.Title != "配置" || inApp.Width != 1100 || inApp.Height != 700 {
+		if external || inApp == nil || inApp.Title != "配置" || inApp.Width != 1100 || inApp.Height != 700 || !inApp.Page.ZoomControl {
 			t.Fatalf("userInitiated=%v in-app=%+v external=%v", userInitiated, inApp, external)
 		}
 		inApp, external = configPageWindowOptions("配置", mygo.WindowOpenRequest{

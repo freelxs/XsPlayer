@@ -47,7 +47,7 @@
           <h1>自己的片单，<span>自己的播放器。</span></h1>
           <p class="lead">XsPlayer（空播）是用 Go 与 MyGo 写的跨平台播放器外壳。它加载你自己提供的订阅，浏览、搜索并播放返回的媒体地址。应用不内置任何影视资源、插件或默认源。</p>
           <div class="pills" aria-label="支持平台">
-            <span class="pill">macOS 12+</span>
+            <span class="pill">macOS 13+</span>
             <span class="pill">Windows 10/11 x64</span>
             <span class="pill">Linux x64</span>
             <span class="pill">网页模式</span>
@@ -152,7 +152,7 @@
         <div class="panel is-active" data-panel="macos" role="tabpanel">
           <div class="dl-grid">
             <div>
-              <h3>macOS 12+ · Apple Silicon / Intel 通用包</h3>
+              <h3>macOS 13+ · Apple Silicon / Intel 通用包</h3>
               <p class="note">当前仓库未配置 Developer ID 代码签名或公证。首次打开请右键 → 打开，或去掉隔离属性。</p>
               <ul class="file-list">
                 <li><a data-asset="macos-dmg" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/XsPlayer-0.7.4-macos-universal.dmg"><span data-asset-name>XsPlayer-0.7.4-macos-universal.dmg</span><small>推荐 DMG</small></a></li>
@@ -196,7 +196,7 @@
           <div class="dl-grid">
             <div>
               <h3>Linux x64</h3>
-              <p class="note">需要 GTK 3 和 WebKitGTK 4.1。用内置播放器看 HLS 时，还需 GStreamer 插件 <code>gstreamer1.0-plugins-good</code>、<code>gstreamer1.0-plugins-bad</code>、<code>gstreamer1.0-libav</code>。Debian 包已把这三项列为依赖。</p>
+              <p class="note">需要 GTK 4.14+ 和 WebKitGTK 6.0。用内置播放器看 HLS 时，还需 GStreamer 插件 <code>gstreamer1.0-plugins-good</code>、<code>gstreamer1.0-plugins-bad</code>、<code>gstreamer1.0-libav</code>。Debian 包已把 GTK、WebKitGTK 和这三项列为依赖。</p>
               <ul class="file-list">
                 <li><a data-asset="linux-deb" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/xsplayer_0.7.4_amd64.deb"><span data-asset-name>xsplayer_0.7.4_amd64.deb</span><small>Ubuntu / Debian</small></a></li>
                 <li><a data-asset="linux-rpm" href="https://github.com/freelxs/XsPlayer/releases/download/v0.7.4/xsplayer-0.7.4-1.x86_64.rpm"><span data-asset-name>xsplayer-0.7.4-1.x86_64.rpm</span><small>RPM</small></a></li>
@@ -269,7 +269,7 @@ sha256sum -c SHA256SUMS</pre>
           </article>
           <article class="card usage">
             <h3>运行依赖</h3>
-            <p>桌面端：macOS 12+、Windows 10/11 x64、Linux x64。CatPaw 插件需要 Node.js 18+；TVBox 的 <code>.js</code> 站点优先用内置 QuickJS。可选 with-node 包自带 Node.js 24.21.0。</p>
+            <p>桌面端：macOS 13+、Windows 10/11 x64、Linux x64（GTK 4.14+ 与 WebKitGTK 6.0）。CatPaw 插件需要 Node.js 18+；TVBox 的 <code>.js</code> 站点优先用内置 QuickJS。可选 with-node 包自带 Node.js 24.21.0。</p>
             <p>网页模式只播放浏览器能解码的 HLS / MP4。需要外部播放器的封装，请改用桌面客户端。</p>
           </article>
         </div>

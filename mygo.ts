@@ -16,6 +16,15 @@ export interface Episode {
   id: string;
 }
 
+/**
+ * ExternalPlayerOption is one player the recovery panel can launch without
+ * changing the saved player setting.
+ */
+export interface ExternalPlayerOption {
+  id: string;
+  name: string;
+}
+
 /** Fallback is another address for the same stream. */
 export interface Fallback {
   name?: string;
@@ -59,6 +68,16 @@ export interface HistoryItem {
   position?: number;
   duration?: number;
   watched?: boolean;
+}
+
+/**
+ * HomeSnapshot is the last saved home catalog for one site of the active
+ * subscription. It never includes cookies, tokens, or request headers.
+ */
+export interface HomeSnapshot {
+  home: Record<string, unknown>;
+  savedAt?: number;
+  stale?: boolean;
 }
 
 /**
@@ -290,6 +309,11 @@ export const Player = {
    * the UI. It never starts the bundle; the caller must explicitly reload.
    */
   approveSource: bind<[], void>("Player.ApproveSource", () => []),
+  /**
+   * AvailableExternalPlayers lists installed players the current platform can
+   * launch. The built-in player is omitted because recovery is already inside it.
+   */
+  availableExternalPlayers: bind<[], ExternalPlayerOption[]>("Player.AvailableExternalPlayers", () => []),
   /** Category lists one page of a category. */
   category: bind<[string, string, number, Record<string, string>], Record<string, unknown>>("Player.Category", (api: string, tid: string, page: number, filters: Record<string, string>) => [api, tid, page, filters]),
   /**
@@ -318,6 +342,11 @@ export const Player = {
   /** Home returns the site's categories and filters. */
   home: bind<[string], Record<string, unknown>>("Player.Home", (api: string) => [api]),
   /**
+   * HomeSnapshot returns the last saved home catalog for api in the active
+   * subscription. A missing or mismatched snapshot is not an error.
+   */
+  homeSnapshot: bind<[string], HomeSnapshot | null>("Player.HomeSnapshot", (api: string) => [api]),
+  /**
    * ImportLibrary merges a backup into the active subscription's favorites and
    * watch history. Newer timestamps win and existing entries are preserved.
    */
@@ -344,6 +373,11 @@ export const Player = {
    * the browser has to open the returned address itself.
    */
   openConfigPage: bind<[string], string>("Player.OpenConfigPage", (api: string) => [api]),
+  /**
+   * OpenWithPlayer launches one already-authorized local playback URL in an
+   * external player. It does not change the saved player setting.
+   */
+  openWithPlayer: bind<[string, string, string], void>("Player.OpenWithPlayer", (player: string, media: string, title: string) => [player, media, title]),
   /**
    * PickCustomPlayer shows the native file dialog and returns the chosen path,
    * or "" when the dialog is canceled.
@@ -412,4 +446,6 @@ export const Player = {
   webAdvance: bind<[string, number], WebPlayback | null>("Player.WebAdvance", (id: string, index: number) => [id, index]),
   /** WebPlay resolves an episode for the browser. It never opens a native player. */
   webPlay: bind<[string, string, string, string, Episode[], number, string], WebPlayback | null>("Player.WebPlay", (api: string, vodID: string, show: string, flag: string, eps: Episode[], start: number, quality: string) => [api, vodID, show, flag, eps, start, quality]),
+  /** WebRefresh re-resolves the current browser episode once. */
+  webRefresh: bind<[string, number], WebPlayback | null>("Player.WebRefresh", (id: string, index: number) => [id, index]),
 } as const;
