@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.5
+
+- **MyGo 升级**：将 `github.com/egoist/mygo` 升至 `v1.0.0-beta.17`，`github.com/ebitengine/purego` 升至 `v0.11.3`。桌面端最低系统要求为 macOS 13+；Linux 需要 GTK 4.14+ 与 WebKitGTK 6.0。
+- **点播网络加速**：`HeaderProxy` 增加 loopback 点播加速，支持并发 Range 分片下载和 2 段 HLS 点播预取。点播默认开启，直播默认关闭，可在设置中开关。
+- **混合原生播放窗口**：桌面 `builtin` 模式打开独立的 `mygo-player`（`libmpv`）原生窗口，主窗口仍保留目录 WebView。libmpv 无法启动时自动回退 Artplayer。桌面包附带可替换的 LGPL-2.1+ `libmpv` 动态库；Docker / `--web` 不下载、不打包、不加载 libmpv。
+
 ## 0.7.4
 
 - **首页磁盘快照**：每个订阅、每个站点的首页会原子写入应用数据目录。冷启动先显示上次保存的首页，再在后台刷新；刷新失败时保留快照并提示错误。快照有大小上限，不保存 Cookie、Token 或请求头；更换或删除订阅后不会显示另一个源的内容。
