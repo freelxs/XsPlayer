@@ -318,6 +318,14 @@ input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-
 @media (max-width:980px){.web-player{left:200px}}
 
 .sidebar-foot .icon-text{white-space:nowrap;justify-content:flex-start;padding:8px 4px;min-width:0}
+.magnet-page{display:flex;flex-direction:column;gap:12px;max-width:860px}
+.magnet-play-row,.magnet-site-form{display:flex;gap:8px;flex-wrap:wrap}
+.magnet-play-row input,.magnet-site-form input{flex:1;min-width:180px}
+.magnet-sites{display:flex;flex-direction:column;gap:8px}
+.magnet-site{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.magnet-site-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.magnet-site-actions{display:flex;gap:6px;flex:none}
+.magnet-files{display:flex;flex-direction:column;gap:6px}
 .update-box{padding:12px 14px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
 .update-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .update-row #appVersion{margin:0}

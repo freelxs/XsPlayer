@@ -24,6 +24,7 @@
 
   <div class="sidebar-foot">
     <button id="btnFavorites" class="ghost icon-text">媒体库</button>
+    <button id="btnMagnet" class="ghost icon-text">磁力</button>
     <button id="btnReload" class="ghost icon-text" title="重新拉取并刷新当前订阅"><i class="i i-reload"></i>重新加载</button>
     <button id="btnSettings" class="ghost icon-text" title="设置"><i class="i i-gear"></i>设置</button>
     <button id="btnSidebarUpdate" class="ghost icon-text" title="检查应用更新"><i class="i i-update"></i>检查更新</button>
@@ -118,6 +119,9 @@
     <label class="check"><input type="checkbox" id="sAdBlock"> 广告与追踪拦截：拦截嗅探页和第三方播放页中的广告/追踪脚本与弹窗（默认开启）</label>
     <label class="check"><input type="checkbox" id="sHlsAdFilter"> HLS 广告切片过滤：自动剔除 m3u8 中的常见广告片段与插播段（默认开启）</label>
     <label class="check"><input type="checkbox" id="sNetworkAcceleration"> 点播网络加速：对大文件分片并发拉取并预取后续 HLS 切片（默认开启；直播始终关闭）</label>
+    <label class="check"><input type="checkbox" id="sMagnetTrackers"> 自动追加公共 BT Tracker 列表（默认开启；网络慢或离线时不会挡住播放）</label>
+    <label class="field"><span>Tracker 列表地址 <em>留空使用默认公共列表</em></span>
+      <input id="sMagnetTrackerURL" placeholder="https://example.com/trackers.txt" spellcheck="false"></label>
     <p class="hint small">隐私说明：本应用本身零遥测、不收集使用数据；播放时上游视频源、订阅地址以及手动检查更新时的 GitHub 仍可能看到你的网络请求。</p>
     <div class="field"><button type="button" class="btn" id="probeNodePermissions">检测 Node 权限标志</button><p id="nodePermissionResult" class="hint small">检测仅查看当前 Node 的帮助信息，不启用权限限制，也不是安全沙箱。</p></div>
     <div class="actions"><button class="primary" id="sSave">保存</button></div>
@@ -132,7 +136,7 @@
   <div class="pane" data-pane="about" hidden>
     <div class="update-box">
       <div class="update-row">
-        <p id="appVersion" class="hint small">XsPlayer 0.7.5</p>
+        <p id="appVersion" class="hint small">XsPlayer 0.7.6</p>
         <div class="update-actions">
           <button type="button" class="btn" id="btnCheckUpdate">检查更新</button>
           <button type="button" class="primary" id="btnInstallUpdate" hidden>立即更新</button>

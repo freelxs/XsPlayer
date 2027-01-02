@@ -4,7 +4,7 @@
 
 官网：https://freelxs.github.io/XsPlayer/
 源码：https://github.com/freelxs/XsPlayer
-当前版本：v0.7.5（以 GitHub Releases 为准）
+当前版本：v0.7.6（以 GitHub Releases 为准）
 许可证：MIT + NO CLAUDE License（MITNC-1.0）
 版权：Copyright (c) 2026 freelxs
 

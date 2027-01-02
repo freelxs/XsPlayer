@@ -150,6 +150,9 @@ func playerMethods() map[string]reflect.Method {
 		"SelectRepoLine":   true,
 		"PickCustomPlayer": true, "WebPlay": true, "WebAdvance": true, "WebRefresh": true,
 		"CheckUpdate": true, "InstallUpdate": true,
+		"PlayMagnet": true, "MagnetStatus": true, "StopMagnet": true,
+		"ListMagnetSites": true, "AddMagnetSite": true, "UpdateMagnetSite": true, "RemoveMagnetSite": true,
+		"OpenMagnetSite": true,
 	}
 	out := map[string]reflect.Method{}
 	typ := reflect.TypeOf(&app.Player{})

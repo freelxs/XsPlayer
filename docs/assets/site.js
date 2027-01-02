@@ -1,21 +1,21 @@
 (function () {
-  var FALLBACK_VERSION = "0.7.5";
+  var FALLBACK_VERSION = "0.7.6";
   var REPO = "freelxs/XsPlayer";
   var RELEASES = "https://github.com/" + REPO + "/releases";
   var LATEST_API = "https://api.github.com/repos/" + REPO + "/releases/latest";
 
   var fallbackAssets = {
-    "macos-dmg": "XsPlayer-0.7.5-macos-universal.dmg",
-    "macos-zip": "XsPlayer-0.7.5-macos-universal.zip",
-    "macos-node-dmg": "XsPlayer-0.7.5-macos-universal-with-node.dmg",
-    "macos-node-zip": "XsPlayer-0.7.5-macos-universal-with-node.zip",
-    "windows-setup": "XsPlayer-0.7.5-windows-amd64-setup.exe",
-    "windows-zip": "XsPlayer-0.7.5-windows-amd64.zip",
-    "windows-node-setup": "XsPlayer-0.7.5-windows-amd64-with-node-setup.exe",
-    "windows-node-zip": "XsPlayer-0.7.5-windows-amd64-with-node.zip",
-    "linux-deb": "xsplayer_0.7.5_amd64.deb",
-    "linux-rpm": "xsplayer-0.7.5-1.x86_64.rpm",
-    "linux-tar": "xsplayer-0.7.5-linux-amd64.tar.gz",
+    "macos-dmg": "XsPlayer-0.7.6-macos-universal.dmg",
+    "macos-zip": "XsPlayer-0.7.6-macos-universal.zip",
+    "macos-node-dmg": "XsPlayer-0.7.6-macos-universal-with-node.dmg",
+    "macos-node-zip": "XsPlayer-0.7.6-macos-universal-with-node.zip",
+    "windows-setup": "XsPlayer-0.7.6-windows-amd64-setup.exe",
+    "windows-zip": "XsPlayer-0.7.6-windows-amd64.zip",
+    "windows-node-setup": "XsPlayer-0.7.6-windows-amd64-with-node-setup.exe",
+    "windows-node-zip": "XsPlayer-0.7.6-windows-amd64-with-node.zip",
+    "linux-deb": "xsplayer_0.7.6_amd64.deb",
+    "linux-rpm": "xsplayer-0.7.6-1.x86_64.rpm",
+    "linux-tar": "xsplayer-0.7.6-linux-amd64.tar.gz",
     checksums: "SHA256SUMS"
   };
 
@@ -175,7 +175,7 @@
   }
 
   function loadRelease() {
-    applyRelease(FALLBACK_VERSION, fallbackAssets, "未能读取 GitHub Releases，当前显示仓库已知版本 v0.7.5。");
+    applyRelease(FALLBACK_VERSION, fallbackAssets, "未能读取 GitHub Releases，当前显示仓库已知版本 v0.7.6。");
     fetch(LATEST_API, { headers: { Accept: "application/vnd.github+json" } })
       .then(function (res) {
         if (!res.ok) throw new Error("release http " + res.status);
@@ -187,7 +187,7 @@
         applyRelease(tag, mapAssets(data.assets || []), "已从 GitHub Releases 读取最新版本。");
       })
       .catch(function () {
-        applyRelease(FALLBACK_VERSION, fallbackAssets, "GitHub API 不可用或已限流，已回退到 v0.7.5 与 Releases 页面。");
+        applyRelease(FALLBACK_VERSION, fallbackAssets, "GitHub API 不可用或已限流，已回退到 v0.7.6 与 Releases 页面。");
       });
   }
 

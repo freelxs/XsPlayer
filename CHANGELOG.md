@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.6
+
+- **磁力边下边播**：内置纯 Go BitTorrent 流式引擎，支持粘贴磁力链接、多文件选择、HTTP Range 播放，以及桌面独立磁力站点窗口拦截 `magnet:` 链接。公共 Tracker 列表默认自动追加，可在设置中关闭。本应用不内置任何磁力站点或内容。
+
 ## 0.7.5
 
 - **MyGo 升级**：将 `github.com/egoist/mygo` 升至 `v1.0.0-beta.17`，`github.com/ebitengine/purego` 升至 `v0.11.3`。桌面端最低系统要求为 macOS 13+；Linux 需要 GTK 4.14+ 与 WebKitGTK 6.0。

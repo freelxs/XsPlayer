@@ -1042,6 +1042,8 @@ async function openSettings(tab = 'subs') {
   $('#sAdBlock').checked = !s.disableAdBlock;
   $('#sHlsAdFilter').checked = !s.disableHlsAdFilter;
   $('#sNetworkAcceleration').checked = !s.disableNetworkAcceleration;
+  $('#sMagnetTrackers').checked = !s.disableMagnetTrackers;
+  $('#sMagnetTrackerURL').value = s.magnetTrackerListUrl || '';
   editSub(null); renderSubList(); setTab(tab);
   if (!$('#settings').open) $('#settings').showModal();
 }
@@ -1061,7 +1063,7 @@ $('#prefs').addEventListener('submit', async (e) => {
     const oldAllowLANMedia = !!st.settings?.allowLanMedia;
     const nextAllowLAN = $('#sAllowLan').checked;
     if (!oldAllowLAN && nextAllowLAN && !(await confirmLAN())) return;
-    await call('SaveSettings', { nodePath: $('#sNode').value.trim(), player: $('#sPlayer').value, customPlayer: $('#sCustomPlayer').value.trim(), customArgs: $('#sCustomArgs').value.trim(), skipIntro: parseInt($('#sSkipIntro').value, 10) || 0, skipOutro: parseInt($('#sSkipOutro').value, 10) || 0, strictMd5: $('#sStrict').checked, disableContinuous: !$('#sContinuous').checked, bridgeTemplate: $('#sBridge').value.trim(), bangumiToken: $('#sBangumiToken').value.trim(), allowLan: $('#sAllowLan').checked, allowLanMedia: $('#sAllowLanMedia').checked, inheritProxyEnv: $('#sInheritProxyEnv').checked, inheritNodeEnv: $('#sInheritNodeEnv').checked, persistLogs: $('#sPersistLogs').checked, disableHistory: !$('#sHistoryEnabled').checked, disableAdBlock: !$('#sAdBlock').checked, disableHlsAdFilter: !$('#sHlsAdFilter').checked, disableNetworkAcceleration: !$('#sNetworkAcceleration').checked });
+    await call('SaveSettings', { nodePath: $('#sNode').value.trim(), player: $('#sPlayer').value, customPlayer: $('#sCustomPlayer').value.trim(), customArgs: $('#sCustomArgs').value.trim(), skipIntro: parseInt($('#sSkipIntro').value, 10) || 0, skipOutro: parseInt($('#sSkipOutro').value, 10) || 0, strictMd5: $('#sStrict').checked, disableContinuous: !$('#sContinuous').checked, bridgeTemplate: $('#sBridge').value.trim(), bangumiToken: $('#sBangumiToken').value.trim(), allowLan: $('#sAllowLan').checked, allowLanMedia: $('#sAllowLanMedia').checked, inheritProxyEnv: $('#sInheritProxyEnv').checked, inheritNodeEnv: $('#sInheritNodeEnv').checked, persistLogs: $('#sPersistLogs').checked, disableHistory: !$('#sHistoryEnabled').checked, disableAdBlock: !$('#sAdBlock').checked, disableHlsAdFilter: !$('#sHlsAdFilter').checked, disableNetworkAcceleration: !$('#sNetworkAcceleration').checked, disableMagnetTrackers: !$('#sMagnetTrackers').checked, magnetTrackerListUrl: $('#sMagnetTrackerURL').value.trim() });
     st.settings = await call('GetSettings');
     toast('设置已保存');
     if ((oldAllowLAN !== nextAllowLAN || oldAllowLANMedia !== !!st.settings.allowLanMedia) && st.settings.active) {
@@ -1455,11 +1457,127 @@ async function openLibrary() {
     if (browseRequests.current(request)) setView(errorState(e));
   }
 }
+let magnetPoll = 0;
+function formatMagnetStatus(st) {
+  if (!st) return '';
+  if (st.state === 'resolving') return `正在解析磁力元数据… 节点 ${st.peers || 0}`;
+  if (st.state === 'buffering' || st.state === 'streaming') {
+    const speed = ((st.downloadBps || 0) / (1024 * 1024)).toFixed(1);
+    return `节点 ${st.peers || 0} · ${speed} MB/s · 已缓冲 ${st.bytesComplete || 0} / ${st.bytesTotal || 0} 字节`;
+  }
+  if (st.state === 'error') return st.error || '磁力播放失败';
+  return '';
+}
+async function playMagnetURI(magnet, fileIndex = -1) {
+  const uri = String(magnet || '').trim();
+  if (!uri.toLowerCase().startsWith('magnet:')) throw new Error('请输入 magnet: 磁力链接');
+  toast('正在解析磁力并准备边下边播…', { busy: true });
+  const poll = ++magnetPoll;
+  const tick = async () => {
+    if (poll !== magnetPoll) return;
+    try {
+      const st = await call('MagnetStatus');
+      const text = formatMagnetStatus(st);
+      if (text) toast(text, { busy: true });
+    } catch (e) { /* status is optional while resolving */ }
+    if (poll === magnetPoll) setTimeout(tick, 800);
+  };
+  tick();
+  try {
+    const result = await call('PlayMagnet', uri, fileIndex);
+    magnetPoll++;
+    hideToast();
+    if (window.__JSTV_WEB__ && result && result.web && window.jstvWebPlay) window.jstvWebPlay(result.web);
+    else toast('已开始磁力播放');
+    return result;
+  } catch (e) {
+    magnetPoll++;
+    throw e;
+  }
+}
+async function openMagnetPage() {
+  const request = browseRequests.begin();
+  st.site = null; st.stack = []; $('#back').hidden = true; renderSites();
+  $('#classes').replaceChildren(); $('#filters').replaceChildren(); $('#filters').hidden = true;
+  const render = async () => {
+    const sites = await call('ListMagnetSites');
+    if (!browseRequests.current(request)) return;
+    const magnetInput = el('input', { id: 'magnetURI', placeholder: '粘贴 magnet:?xt=urn:btih:…', spellcheck: 'false' });
+    const playBtn = el('button', { class: 'primary', onclick: () => playMagnetURI(magnetInput.value).then((r) => renderMagnetFiles(r)).catch((e) => toast(errMsg(e), { err: true, ms: 6000 })) }, '边下边播');
+    const nameInput = el('input', { id: 'magnetSiteName', placeholder: '站点名称（可选）', maxlength: '40' });
+    const urlInput = el('input', { id: 'magnetSiteURL', placeholder: 'https://example.com/', spellcheck: 'false' });
+    const list = el('div', { class: 'magnet-sites' });
+    for (const site of sites || []) {
+      list.append(el('div', { class: 'magnet-site' },
+        el('div', { class: 'magnet-site-main' }, el('strong', {}, site.name || site.url), el('span', { class: 'hint small' }, site.url)),
+        el('div', { class: 'magnet-site-actions' },
+          el('button', { class: 'btn', onclick: () => openMagnetSite(site) }, '打开'),
+          el('button', { class: 'ghost', onclick: async () => {
+            const name = prompt('站点名称', site.name || '');
+            if (name == null) return;
+            const url = prompt('站点地址', site.url || '');
+            if (url == null) return;
+            try { await call('UpdateMagnetSite', site.id, name, url); render(); } catch (e) { toast(errMsg(e), { err: true }); }
+          } }, '编辑'),
+          el('button', { class: 'ghost', onclick: async () => {
+            try { await call('RemoveMagnetSite', site.id); render(); } catch (e) { toast(errMsg(e), { err: true }); }
+          } }, '删除'))));
+    }
+    if (!(sites || []).length) list.append(el('p', { class: 'hint' }, '还没有保存磁力站点。添加你自己的页面地址后，桌面端会用独立窗口打开，并拦截页面里的磁力链接。'));
+    setView(
+      el('section', { class: 'magnet-page' },
+        el('h2', {}, '磁力 / Magnet'),
+        el('p', { class: 'hint' }, '粘贴磁力链接即可边下边播。站点地址由你自行添加，本应用不内置任何磁力站点。'),
+        el('div', { class: 'magnet-play-row' }, magnetInput, playBtn),
+        el('div', { id: 'magnetFiles', class: 'magnet-files' }),
+        el('h3', {}, '磁力站点'),
+        el('form', { class: 'magnet-site-form', onsubmit: async (e) => {
+          e.preventDefault();
+          try { await call('AddMagnetSite', nameInput.value.trim(), urlInput.value.trim()); nameInput.value = ''; urlInput.value = ''; render(); }
+          catch (err) { toast(errMsg(err), { err: true }); }
+        } }, nameInput, urlInput, el('button', { class: 'primary' }, '添加站点')),
+        list));
+  };
+  show(render);
+}
+function renderMagnetFiles(result) {
+  const box = $('#magnetFiles');
+  if (!box || !result) return;
+  const files = (result.files || []).filter((f) => f.playable);
+  box.replaceChildren();
+  if (files.length <= 1) return;
+  box.append(el('h3', {}, '选择要播放的文件'));
+  for (const file of files) {
+    box.append(el('button', {
+      class: 'ep' + (file.index === result.selected ? ' last' : ''),
+      onclick: () => playMagnetURI($('#magnetURI')?.value || '', file.index).then(renderMagnetFiles).catch((e) => toast(errMsg(e), { err: true })),
+    }, `${file.path} · ${file.length} 字节`));
+  }
+}
+async function openMagnetSite(site) {
+  try {
+    const url = await call('OpenMagnetSite', site.id);
+    if (window.__JSTV_WEB__) {
+      const opened = window.open(url, '_blank', 'noopener');
+      if (!opened) toast('请允许弹出窗口，或复制页面中的磁力链接后粘贴到上方输入框', { err: true });
+      else toast('已在新标签打开站点。网页模式请复制磁力链接后回到这里粘贴播放。');
+    }
+  } catch (e) { toast(errMsg(e), { err: true }); }
+}
 $('#btnFavorites').onclick = () => openLibrary();
+$('#btnMagnet').onclick = () => openMagnetPage();
 $('#btnForceReload').onclick = () => { $('#settings').close(); loadSource(() => call('ForceRefreshSource')); };
 $('#btnReload').onclick = () => loadSource(() => call('ForceRefreshSource'));
 $('#back').onclick = back;
-$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(e.target.value.trim()); });
+$('#q').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const value = e.target.value.trim();
+  if (value.toLowerCase().startsWith('magnet:')) {
+    playMagnetURI(value).catch((err) => toast(errMsg(err), { err: true, ms: 6000 }));
+    return;
+  }
+  search(value);
+});
 function setSiteOnlySearch(on) {
   $('#onlySite').checked = !!on;
   $('#q').placeholder = on ? '搜索当前站点' : '搜索全部站点';
