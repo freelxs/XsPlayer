@@ -237,6 +237,7 @@ func (p *Player) StopSource() {
 	}
 	p.setKeepRunning(false)
 	p.closeNative()
+	p.closeMagnet()
 }
 
 // ProbeNodePermissions reports which permission-related flags are advertised

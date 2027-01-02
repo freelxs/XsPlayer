@@ -41,6 +41,12 @@ func (p *Player) SaveSettings(s Settings) error {
 	if strings.ContainsAny(s.BangumiToken, "\r\n") {
 		return errors.New("Bangumi Access Token 不能包含换行符")
 	}
+	s.MagnetTrackerListURL = strings.TrimSpace(s.MagnetTrackerListURL)
+	if s.MagnetTrackerListURL != "" {
+		if err := magnetSiteURLError(s.MagnetTrackerListURL); err != nil {
+			return errors.New("Tracker 列表地址需要 http 或 https")
+		}
+	}
 	if err := normalizeCustomPlayer(&s); err != nil {
 		return err
 	}
@@ -49,7 +55,10 @@ func (p *Player) SaveSettings(s Settings) error {
 	p.mu.Lock()
 	oldLAN := p.settings.AllowLAN
 	oldLANMedia := p.settings.AllowLANMedia
+	oldMagnetTrackers := p.settings.DisableMagnetTrackers
+	oldMagnetTrackerURL := p.settings.MagnetTrackerListURL
 	s.Subscriptions, s.Active, s.SourceURL = p.settings.Subscriptions, p.settings.Active, ""
+	s.MagnetSites = append([]MagnetSite(nil), p.settings.MagnetSites...)
 	p.mu.Unlock()
 	beginSettingsWrite()
 	if err := p.writeSettings(s); err != nil {
@@ -66,6 +75,9 @@ func (p *Player) SaveSettings(s Settings) error {
 	if p.proxy != nil {
 		p.proxy.SetHLSAdFilter(!s.DisableHLSAdFilter)
 		p.proxy.SetNetworkAcceleration(!s.DisableNetworkAcceleration)
+	}
+	if oldMagnetTrackers != s.DisableMagnetTrackers || oldMagnetTrackerURL != s.MagnetTrackerListURL {
+		p.closeMagnet()
 	}
 	// The plugin server binds its listen address at start; rebind on toggle.
 	if (oldLAN != s.AllowLAN || oldLANMedia != s.AllowLANMedia) && s.Active != "" {

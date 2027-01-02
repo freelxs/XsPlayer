@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/freelxs/jstv-player/internal/catvod"
 	"github.com/freelxs/jstv-player/internal/live"
+	"github.com/freelxs/jstv-player/internal/torrentstream"
 	"github.com/freelxs/jstv-player/internal/tvbox"
 )
 
@@ -65,6 +66,12 @@ type Settings struct {
 	// BangumiToken is an optional personal Bangumi Access Token stored only in
 	// the user's private settings.json and sent exclusively to Bangumi APIs.
 	BangumiToken string `json:"bangumiToken,omitempty"`
+	// MagnetSites are user-saved pages that may contain magnet links.
+	MagnetSites []MagnetSite `json:"magnetSites,omitempty"`
+	// DisableMagnetTrackers turns off automatic public tracker list appending.
+	DisableMagnetTrackers bool `json:"disableMagnetTrackers,omitempty"`
+	// MagnetTrackerListURL overrides the default public tracker list address.
+	MagnetTrackerListURL string `json:"magnetTrackerListUrl,omitempty"`
 }
 
 type vodMetaEntry struct {
@@ -173,4 +180,9 @@ type Player struct {
 
 	contentRulesMu sync.Mutex
 	contentRules   *mygo.ContentRules
+
+	magnetMu         sync.Mutex
+	magnet           *torrentstream.Engine
+	lastPageMagnet   string
+	lastPageMagnetAt time.Time
 }

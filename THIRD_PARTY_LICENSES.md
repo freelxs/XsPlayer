@@ -41,3 +41,4 @@ playback uses HTML5 video and hls.js only.
 - [mygo-player](https://github.com/arixbit/mygo-player) — see the mygo-player project license
 - [hls.js](https://github.com/video-dev/hls.js) — Apache-2.0 (`webassets/hls.min.js`)
 - [Artplayer](https://github.com/zhw2590582/Artplayer) — MIT (`webassets/artplayer.js`)
+- [anacrolix/torrent](https://github.com/anacrolix/torrent) — MPL-2.0. Used as a library for built-in magnet streaming. XsPlayer remains MITNC-1.0; this dependency keeps its own license.
